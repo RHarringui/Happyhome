@@ -1,0 +1,153 @@
+# 🏠 Conciliación Stifler Hogares
+
+## 🎯 Objetivo
+Esta aplicación permite a los hogares **subir sus cartolas bancarias (PDFs o CSVs)** —tarjetas de crédito nacionales, internacionales, cuentas corrientes/débito y líneas de crédito— y obtener una **conciliación de gastos automática**.  
+
+La app:
+- Lee e interpreta los PDFs de cada integrante del hogar.
+- Identifica los movimientos y los **clasifica**.
+- Propone categorías de gasto automáticamente.
+- Permite que los mismos usuarios ajusten y definan las categorías finales.
+- Genera reportes interactivos para entender cuánto gasta cada persona, cada hogar, y poder hacer **zoom in** hasta el nivel más mínimo de detalle.
+
+---
+
+## 👥 Usuarios
+- **Administrador del hogar**: crea un hogar (ej: *Familia Calderón*).
+- **Integrantes del hogar**: suben sus cartolas mensuales.
+- **La app** consolida todos los movimientos.
+
+---
+
+## 📥 Inputs
+Cada mes, los integrantes subirán:
+1. **Tarjeta de crédito nacional (PDF)**  
+   - Formato Banco de Chile u otros bancos (bloques A–G y total facturado).
+2. **Tarjeta de crédito internacional (PDF)**  
+   - Con moneda extranjera, tipo de cambio aplicado y comisiones.
+3. **Cuenta corriente / débito (PDF o CSV)**  
+   - Movimientos diarios (cargos y abonos).
+4. **Línea de crédito (PDF/CSV)** *(opcional)*  
+   - Estados de deuda, intereses, comisiones, traspasos.
+
+---
+
+## 📤 Outputs
+- **Tabla consolidada mensual** con:
+  - Persona
+  - Fuente (Crédito Nacional / Crédito Internacional / Débito / Línea de Crédito)
+  - Cuerpo (A–G para crédito, MOV para débito)
+  - Fecha
+  - Gasto (texto original del estado)
+  - Monto CLP
+  - Moneda original (si aplica)
+  - Tipo de cambio y comisiones (si aplica)
+  - Descripción detallada (ej: *Uber Eats – delivery de comida*)
+  - Categoría L1 (macro: Alimentación, Transporte, Salud, Vivienda/Servicios, Ocio, Compras/Retail, Viajes, Impuestos/Intereses/Comisiones, Donaciones, No Gasto)
+  - Categoría L2 (ej: Delivery, Supermercado, Farmacia, Restaurante)
+  - Flags de conciliación (OK / WARN / INFO)
+
+- **Reportes interactivos**:
+  - Gasto por persona, por hogar, por categoría.
+  - Evolución mes a mes.
+  - Zoom in desde vista global → categoría → subcategoría → transacción puntual.
+
+---
+
+## ⚙️ Funcionalidades clave
+1. **Carga de archivos**:
+   - Subida de PDFs/CSVs por integrante.
+   - Identificación automática de tipo (crédito nac/int, débito, loc).
+
+2. **Parser de estados**:
+   - Lectura de PDFs con OCR/text-mining.
+   - Créditos: bloques A–G, validación contra *Monto Total Facturado*.
+   - Internacional: captura de moneda, TC y comisiones.
+   - Débito: lectura de todos los movimientos, diferenciando gastos y abonos.
+
+3. **Clasificación de gastos**:
+   - La app propone categorías automáticamente (usando diccionario + heurísticas).
+   - El usuario puede aceptar, modificar o crear nuevas categorías.
+   - Aprendizaje incremental: si un usuario clasifica un comercio, la regla queda guardada.
+
+4. **Conciliación automática**:
+   - Validación de sumas por bloque vs. total facturado.
+   - Reporte de diferencias si las hay.
+
+5. **Reportes interactivos**:
+   - Tablas dinámicas con filtros por persona, categoría, mes, fuente.
+   - Gráficos: torta (categoría), barras (evolución mensual), top comercios.
+   - Drill-down (zoom in): hogar → persona → categoría → subcategoría → movimiento puntual.
+
+---
+
+## 🏗️ Arquitectura propuesta
+- **Frontend**: React (Next.js)  
+  - Subida de archivos.  
+  - Interfaz para clasificación de gastos (edición interactiva de categorías).  
+  - Dashboards interactivos.  
+
+- **Backend**: Python (FastAPI)  
+  - Procesamiento de PDFs (OCR/pdfminer).  
+  - Conciliación Stifler (bloques A–G).  
+  - Motor de categorización.  
+
+- **Storage**:  
+  - Archivos: sistema de ficheros / S3.  
+  - Base de datos: Postgres/SQLite.  
+
+- **Integraciones**:  
+  - Google Sheets API (export de la tabla consolidada).  
+
+---
+
+## 📊 Modelo de datos
+
+**households**  
+- id, nombre  
+
+**persons**  
+- id, household_id, nombre  
+
+**accounts**  
+- id, person_id, bank, type {credit_nat, credit_int, debit, loc}, last4  
+
+**statements**  
+- id, account_id, period_month, total_billed, subtotales_A…G, reconciliation_status  
+
+**transactions**  
+- id, statement_id, date, merchant_raw, counterparty_normalized, description_rich, category_l1, category_l2, amount_clp, currency_original, fx_rate, is_carryover, is_no_gasto, reconciliation_flag  
+
+**merchants_dictionary**  
+- pattern, normalized, default_category_l1/l2, default_description  
+
+---
+
+## 🚀 Roadmap MVP
+**Semana 1**  
+- Upload de archivos y parser de crédito nacional (bloques A–G).  
+- Parser de débito básico.  
+- Export a tabla consolidada.  
+
+**Semana 2**  
+- Parser crédito internacional (moneda, TC, comisiones).  
+- Conciliación automática con validación de totales.  
+- Diccionario de comercios + categorización inicial.  
+
+**Semana 3**  
+- UI para que el usuario edite/defina categorías.  
+- Dashboards con tablas dinámicas y filtros.  
+
+**Semana 4**  
+- Históricos y comparativas mensuales.  
+- Drill-down completo hasta nivel de transacción.  
+- Alertas de gasto (ej: intereses altos, gasto > promedio).  
+
+---
+
+## ✅ Beneficios
+- Consolidación rápida de todas las cartolas del hogar.  
+- Transparencia total: cada gasto explicado y categorizado.  
+- Usuarios pueden decidir las categorías, la app aprende de ello.  
+- Visión global + zoom in hasta el detalle más mínimo.  
+- Base sólida para análisis financieros y toma de decisiones.
