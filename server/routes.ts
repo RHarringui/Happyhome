@@ -64,6 +64,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Join household with invite code
+  app.post('/api/households/join', isAuthenticated, async (req: any, res) => {
+    try {
+      const { inviteCode } = z.object({
+        inviteCode: z.string().min(1).max(8),
+      }).parse(req.body);
+
+      const userId = req.user.claims.sub;
+      
+      // Find household by invite code
+      const household = await storage.getHouseholdByInviteCode(inviteCode);
+      if (!household) {
+        res.status(404).json({ message: "Código de invitación no válido" });
+        return;
+      }
+
+      // Check if user is already a member
+      const existingMembership = await storage.getHousehold(household.id);
+      const isAlreadyMember = existingMembership?.members.some(m => m.userId === userId);
+      
+      if (isAlreadyMember) {
+        res.status(400).json({ message: "Ya eres miembro de este hogar" });
+        return;
+      }
+
+      // Join the household
+      await storage.joinHousehold(household.id, userId);
+
+      // Return the household details
+      const updatedHousehold = await storage.getHousehold(household.id);
+      res.json(updatedHousehold);
+    } catch (error: any) {
+      if (error.name === 'ZodError') {
+        res.status(400).json({ message: 'Código de invitación requerido', errors: error.errors });
+        return;
+      }
+      console.error("Error joining household:", error);
+      res.status(500).json({ message: "Error al unirse al hogar" });
+    }
+  });
+
   app.get('/api/households', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;

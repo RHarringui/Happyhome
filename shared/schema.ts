@@ -41,6 +41,7 @@ export const users = pgTable("users", {
 export const households = pgTable("households", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: varchar("name").notNull(),
+  inviteCode: varchar("invite_code").unique().default(sql`substr(md5(random()::text), 1, 8)`),
   createdBy: varchar("created_by").notNull().references(() => users.id),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

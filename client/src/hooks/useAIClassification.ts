@@ -23,11 +23,13 @@ export function useAIClassification() {
 
   const classifyTransactionMutation = useMutation({
     mutationFn: async (data: ClassificationRequest): Promise<TransactionClassification> => {
-      return await apiRequest(`/api/ai/classify-transaction`, {
+      const response = await fetch(`/api/ai/classify-transaction`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
+      if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
+      return response.json();
     },
     onError: (error) => {
       console.error("Error classifying transaction:", error);
@@ -41,11 +43,13 @@ export function useAIClassification() {
 
   const batchClassifyMutation = useMutation({
     mutationFn: async (transactions: ClassificationRequest[]): Promise<TransactionClassification[]> => {
-      return await apiRequest(`/api/ai/classify-batch`, {
+      const response = await fetch(`/api/ai/classify-batch`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ transactions }),
       });
+      if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
+      return response.json();
     },
     onSuccess: () => {
       // Invalidate transactions cache after batch processing
@@ -74,11 +78,13 @@ export function useAIClassification() {
       categoryL2: string;
       amount: number;
     }) => {
-      return await apiRequest(`/api/ai/learn-correction`, {
+      const response = await fetch(`/api/ai/learn-correction`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
+      if (!response.ok) throw new Error(`${response.status}: ${response.statusText}`);
+      return response.json();
     },
     onSuccess: () => {
       toast({

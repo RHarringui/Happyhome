@@ -11,9 +11,12 @@ import {
   FileText, 
   Menu,
   X,
-  Plus
+  Plus,
+  UserPlus,
+  Copy
 } from "lucide-react";
 import HouseholdModal from "@/components/modals/household-modal";
+import JoinHouseholdModal from "@/components/modals/join-household-modal";
 import type { HouseholdWithMembers } from "@shared/schema";
 
 interface NavigationProps {
@@ -31,6 +34,7 @@ export default function Navigation({
   const { user } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isHouseholdModalOpen, setIsHouseholdModalOpen] = useState(false);
+  const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
 
   const handleLogout = () => {
     window.location.href = "/api/logout";
@@ -120,8 +124,18 @@ export default function Navigation({
                     variant="outline"
                     onClick={() => setIsHouseholdModalOpen(true)}
                     data-testid="button-add-household"
+                    title="Crear nuevo hogar"
                   >
                     <Plus className="h-4 w-4" />
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    onClick={() => setIsJoinModalOpen(true)}
+                    data-testid="button-join-household"
+                    title="Unirse a un hogar"
+                  >
+                    <UserPlus className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
@@ -195,6 +209,10 @@ export default function Navigation({
       <HouseholdModal 
         isOpen={isHouseholdModalOpen}
         onClose={() => setIsHouseholdModalOpen(false)}
+      />
+      <JoinHouseholdModal
+        open={isJoinModalOpen}
+        onOpenChange={setIsJoinModalOpen}
       />
     </>
   );

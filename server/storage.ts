@@ -33,6 +33,8 @@ export interface IStorage {
 
   // Household operations
   createHousehold(household: InsertHousehold): Promise<Household>;
+  getHouseholdByInviteCode(inviteCode: string): Promise<Household | undefined>;
+  joinHousehold(householdId: string, userId: string): Promise<HouseholdMember>;
   getUserHouseholds(userId: string): Promise<HouseholdWithMembers[]>;
   getHousehold(id: string): Promise<HouseholdWithMembers | undefined>;
   addHouseholdMember(member: InsertHouseholdMember): Promise<HouseholdMember>;
@@ -106,6 +108,20 @@ export class DatabaseStorage implements IStorage {
     });
     
     return newHousehold;
+  }
+
+  async getHouseholdByInviteCode(inviteCode: string): Promise<Household | undefined> {
+    const [household] = await db.select().from(households).where(eq(households.inviteCode, inviteCode));
+    return household;
+  }
+
+  async joinHousehold(householdId: string, userId: string): Promise<HouseholdMember> {
+    const [member] = await db.insert(householdMembers).values({
+      householdId,
+      userId,
+      role: "member",
+    }).returning();
+    return member;
   }
 
   async getUserHouseholds(userId: string): Promise<HouseholdWithMembers[]> {
@@ -218,7 +234,8 @@ export class DatabaseStorage implements IStorage {
       .from(transactions)
       .innerJoin(users, eq(transactions.userId, users.id))
       .innerJoin(statements, eq(transactions.statementId, statements.id))
-      .innerJoin(accounts, eq(statements.accountId, accounts.id));
+      .innerJoin(accounts, eq(statements.accountId, accounts.id))
+      .$dynamic();
 
     const conditions: any[] = [];
 
