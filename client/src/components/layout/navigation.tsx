@@ -50,13 +50,13 @@ export default function Navigation({
   };
 
   const getUserName = () => {
-    if (user?.firstName && user?.lastName) {
+    if (user && typeof user === 'object' && 'firstName' in user && 'lastName' in user && user.firstName && user.lastName) {
       return `${user.firstName} ${user.lastName}`;
     }
-    if (user?.firstName) {
+    if (user && typeof user === 'object' && 'firstName' in user && user.firstName) {
       return user.firstName;
     }
-    return user?.email || "Usuario";
+    return (user && typeof user === 'object' && 'email' in user && user.email) || "Usuario";
   };
 
   const navigationItems = [
@@ -75,7 +75,7 @@ export default function Navigation({
             <div className="flex items-center">
               <div className="flex-shrink-0 flex items-center">
                 <Home className="h-8 w-8 text-primary-500 mr-3" />
-                <h1 className="text-xl font-bold text-gray-900">Stifler Hogares</h1>
+                <h1 className="text-xl font-bold text-gray-900">HappyHome</h1>
               </div>
               
               {/* Desktop navigation */}
@@ -129,9 +129,13 @@ export default function Navigation({
               {/* User info */}
               <div className="flex items-center space-x-3">
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src={user?.profileImageUrl || ""} alt="Profile" />
+                  <AvatarImage src={(user && typeof user === 'object' && 'profileImageUrl' in user && user.profileImageUrl) || ""} alt="Profile" />
                   <AvatarFallback className="bg-primary-500 text-white text-sm">
-                    {getInitials(user?.firstName, user?.lastName, user?.email)}
+                    {getInitials(
+                      (user && typeof user === 'object' && 'firstName' in user && user.firstName) || undefined,
+                      (user && typeof user === 'object' && 'lastName' in user && user.lastName) || undefined,
+                      (user && typeof user === 'object' && 'email' in user && user.email) || undefined
+                    )}
                   </AvatarFallback>
                 </Avatar>
                 <div className="hidden md:block">

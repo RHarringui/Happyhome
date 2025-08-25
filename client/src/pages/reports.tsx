@@ -52,7 +52,12 @@ export default function ReportsPage() {
     retry: false,
   });
 
-  const { data: stats } = useQuery({
+  const { data: stats } = useQuery<{
+    totalExpenses: number;
+    totalTransactions: number;
+    uncategorizedCount: number;
+    feesAndInterest: number;
+  }>({
     queryKey: ["/api/stats", selectedHouseholdId, selectedPeriod],
     enabled: !!selectedHouseholdId,
     retry: false,

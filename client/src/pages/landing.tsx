@@ -15,7 +15,7 @@ export default function Landing() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <Home className="h-8 w-8 text-primary-500 mr-3" />
-              <h1 className="text-xl font-bold text-gray-900">Stifler Hogares</h1>
+              <h1 className="text-xl font-bold text-gray-900">HappyHome</h1>
             </div>
             <Button onClick={handleLogin} data-testid="button-login">
               Iniciar Sesión

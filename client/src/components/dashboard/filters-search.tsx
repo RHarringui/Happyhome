@@ -61,13 +61,13 @@ export default function FiltersSearch({
   const clearFilters = () => {
     onFiltersChange({
       search: "",
-      person: "",
-      category: "",
-      source: "",
+      person: "all",
+      category: "all",
+      source: "all",
     });
   };
 
-  const hasActiveFilters = filters.search || filters.person || filters.category || filters.source;
+  const hasActiveFilters = filters.search || (filters.person && filters.person !== "all") || (filters.category && filters.category !== "all") || (filters.source && filters.source !== "all");
 
   return (
     <Card className="mb-8 shadow-sm" data-testid="card-filters-search">
@@ -95,7 +95,7 @@ export default function FiltersSearch({
                 <SelectValue placeholder="Todas las personas" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todas las personas</SelectItem>
+                <SelectItem value="all">Todas las personas</SelectItem>
                 {members.map((member) => (
                   <SelectItem key={member.userId} value={member.userId}>
                     {`${member.user.firstName} ${member.user.lastName}`.trim() || member.user.email}
@@ -110,7 +110,7 @@ export default function FiltersSearch({
                 <SelectValue placeholder="Todas las categorías" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todas las categorías</SelectItem>
+                <SelectItem value="all">Todas las categorías</SelectItem>
                 {categoryOptions.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
@@ -125,7 +125,7 @@ export default function FiltersSearch({
                 <SelectValue placeholder="Todas las fuentes" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todas las fuentes</SelectItem>
+                <SelectItem value="all">Todas las fuentes</SelectItem>
                 {sourceOptions.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
@@ -158,17 +158,17 @@ export default function FiltersSearch({
                 Búsqueda: "{filters.search}"
               </span>
             )}
-            {filters.person && (
+            {filters.person && filters.person !== "all" && (
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                 Persona: {members.find(m => m.userId === filters.person)?.user.firstName || "Seleccionada"}
               </span>
             )}
-            {filters.category && (
+            {filters.category && filters.category !== "all" && (
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                 Categoría: {categoryOptions.find(c => c.value === filters.category)?.label || filters.category}
               </span>
             )}
-            {filters.source && (
+            {filters.source && filters.source !== "all" && (
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
                 Fuente: {sourceOptions.find(s => s.value === filters.source)?.label || filters.source}
               </span>

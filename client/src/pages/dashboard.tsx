@@ -15,9 +15,9 @@ export default function Dashboard() {
   const [selectedPeriod, setSelectedPeriod] = useState<string>("2024-01");
   const [filters, setFilters] = useState({
     search: "",
-    person: "",
-    category: "",
-    source: "",
+    person: "all",
+    category: "all",
+    source: "all",
   });
 
   // Redirect to login if not authenticated
@@ -38,7 +38,12 @@ export default function Dashboard() {
   const { 
     data: stats,
     isLoading: statsLoading 
-  } = useQuery({
+  } = useQuery<{
+    totalExpenses: number;
+    totalTransactions: number;
+    uncategorizedCount: number;
+    feesAndInterest: number;
+  }>({
     queryKey: ["/api/stats", selectedHouseholdId, selectedPeriod],
     enabled: !!selectedHouseholdId,
     retry: false,
@@ -56,8 +61,8 @@ export default function Dashboard() {
         offset: "0",
         ...(selectedHouseholdId && { householdId: selectedHouseholdId }),
         ...(selectedPeriod && { periodMonth: selectedPeriod }),
-        ...(filters.person && { userId: filters.person }),
-        ...(filters.category && { categoryL1: filters.category }),
+        ...(filters.person && filters.person !== "all" && { userId: filters.person }),
+        ...(filters.category && filters.category !== "all" && { categoryL1: filters.category }),
         ...(filters.search && { search: filters.search }),
       });
       

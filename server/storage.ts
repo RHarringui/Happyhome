@@ -224,12 +224,12 @@ export class DatabaseStorage implements IStorage {
 
     if (filters.householdId) {
       // Filter by household members
-      const householdMembers = await db
+      const householdMembersData = await db
         .select({ userId: householdMembers.userId })
         .from(householdMembers)
         .where(eq(householdMembers.householdId, filters.householdId));
       
-      const userIds = householdMembers.map(m => m.userId);
+      const userIds = householdMembersData.map(m => m.userId);
       if (userIds.length > 0) {
         conditions.push(inArray(transactions.userId, userIds));
       }
@@ -253,21 +253,23 @@ export class DatabaseStorage implements IStorage {
       );
     }
 
+    let finalQuery = query;
+    
     if (conditions.length > 0) {
-      query = query.where(and(...conditions));
+      finalQuery = finalQuery.where(and(...conditions));
     }
 
-    query = query.orderBy(desc(transactions.date));
+    finalQuery = finalQuery.orderBy(desc(transactions.date));
 
     if (filters.limit) {
-      query = query.limit(filters.limit);
+      finalQuery = finalQuery.limit(filters.limit);
     }
 
     if (filters.offset) {
-      query = query.offset(filters.offset);
+      finalQuery = finalQuery.offset(filters.offset);
     }
 
-    const result = await query;
+    const result = await finalQuery;
 
     return result.map(r => ({
       ...r.transactions,
@@ -299,12 +301,12 @@ export class DatabaseStorage implements IStorage {
     feesAndInterest: number;
   }> {
     // Get household member IDs
-    const householdMembers = await db
+    const householdMembersData = await db
       .select({ userId: householdMembers.userId })
       .from(householdMembers)
       .where(eq(householdMembers.householdId, householdId));
     
-    const userIds = householdMembers.map(m => m.userId);
+    const userIds = householdMembersData.map(m => m.userId);
     
     if (userIds.length === 0) {
       return { totalExpenses: 0, totalTransactions: 0, uncategorizedCount: 0, feesAndInterest: 0 };

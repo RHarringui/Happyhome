@@ -1,6 +1,6 @@
 # Overview
 
-Stifler Hogares is a financial reconciliation application for households that enables families to upload bank statements (PDFs/CSVs) from various sources including national credit cards, international credit cards, checking accounts, and lines of credit. The application automatically categorizes transactions, provides consolidated reporting, and allows users to manage expense categorization through an interactive dashboard.
+HappyHome is a financial reconciliation application for households that enables families to upload bank statements (PDFs/CSVs) from various sources including national credit cards, international credit cards, checking accounts, and lines of credit. The application automatically categorizes transactions, provides consolidated reporting, and allows users to manage expense categorization through an interactive dashboard.
 
 # User Preferences
 
