@@ -2,6 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import { transactionClassifier } from "./ai/transaction-classifier";
+import { merchantLearningService } from "./ai/merchant-learning";
 import { 
   insertHouseholdSchema, 
   insertAccountSchema, 
@@ -190,6 +192,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const updates = z.object({
         merchantRaw: z.string().optional(),
+        merchantNormalized: z.string().optional(),
         descriptionRich: z.string().optional(),
         categoryL1: z.enum([
           "alimentacion", "transporte", "salud", "vivienda_servicios", 
@@ -199,7 +202,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         categoryL2: z.string().optional(),
         amountCLP: z.string().optional(),
         notes: z.string().optional(),
+        userCorrected: z.boolean().optional(),
       }).parse(req.body);
+
+      // If user is making corrections, learn from them
+      if (updates.merchantNormalized || updates.categoryL1) {
+        const existingTransaction = await storage.getTransaction(req.params.id);
+        if (existingTransaction) {
+          await merchantLearningService.learnFromUserCorrection(
+            existingTransaction.merchantRaw,
+            updates.merchantNormalized || existingTransaction.merchantNormalized || existingTransaction.merchantRaw,
+            updates.descriptionRich || existingTransaction.descriptionRich || '',
+            updates.categoryL1 || existingTransaction.categoryL1 || '',
+            updates.categoryL2 || existingTransaction.categoryL2 || '',
+            Number(existingTransaction.amountCLP) || 0
+          );
+          
+          // Mark as user corrected
+          updates.userCorrected = true;
+        }
+      }
 
       const transaction = await storage.updateTransaction(req.params.id, updates);
       res.json(transaction);
@@ -250,6 +272,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error searching merchant:", error);
       res.status(500).json({ message: "Failed to search merchant" });
+    }
+  });
+
+  // AI Classification routes
+  app.post('/api/ai/classify-transaction', isAuthenticated, async (req: any, res) => {
+    try {
+      const { merchantRaw, amount, date, statementType } = req.body;
+      
+      const classification = await transactionClassifier.classifyTransaction(
+        merchantRaw,
+        amount,
+        date,
+        statementType
+      );
+      
+      res.json(classification);
+    } catch (error) {
+      console.error("Error classifying transaction:", error);
+      res.status(500).json({ message: "Failed to classify transaction" });
+    }
+  });
+
+  app.post('/api/ai/classify-batch', isAuthenticated, async (req: any, res) => {
+    try {
+      const { transactions } = req.body;
+      
+      const classifications = await transactionClassifier.batchClassifyTransactions(transactions);
+      
+      res.json(classifications);
+    } catch (error) {
+      console.error("Error in batch classification:", error);
+      res.status(500).json({ message: "Failed to classify transactions" });
+    }
+  });
+
+  app.post('/api/ai/learn-correction', isAuthenticated, async (req: any, res) => {
+    try {
+      const { 
+        merchantRaw, 
+        merchantNormalized, 
+        description, 
+        categoryL1, 
+        categoryL2, 
+        amount 
+      } = req.body;
+      
+      await merchantLearningService.learnFromUserCorrection(
+        merchantRaw,
+        merchantNormalized,
+        description,
+        categoryL1,
+        categoryL2,
+        amount
+      );
+      
+      res.json({ message: "Learning saved successfully" });
+    } catch (error) {
+      console.error("Error saving learning:", error);
+      res.status(500).json({ message: "Failed to save learning" });
+    }
+  });
+
+  app.get('/api/ai/learning-stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const stats = await merchantLearningService.getLearningStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error getting learning stats:", error);
+      res.status(500).json({ message: "Failed to get learning stats" });
     }
   });
 

@@ -130,6 +130,7 @@ export const transactions = pgTable("transactions", {
   userId: varchar("user_id").notNull().references(() => users.id),
   date: timestamp("date").notNull(),
   merchantRaw: text("merchant_raw").notNull(),
+  merchantNormalized: varchar("merchant_normalized"),
   counterpartyNormalized: varchar("counterparty_normalized"),
   descriptionRich: text("description_rich"),
   categoryL1: categoryL1Enum("category_l1"),
@@ -142,6 +143,10 @@ export const transactions = pgTable("transactions", {
   isNoGasto: boolean("is_no_gasto").default(false),
   reconciliationFlag: reconciliationFlagEnum("reconciliation_flag").default("OK"),
   notes: text("notes"),
+  // AI Classification fields
+  aiConfidence: decimal("ai_confidence", { precision: 3, scale: 2 }),
+  aiProcessed: boolean("ai_processed").default(false),
+  userCorrected: boolean("user_corrected").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

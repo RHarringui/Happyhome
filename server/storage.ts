@@ -253,23 +253,21 @@ export class DatabaseStorage implements IStorage {
       );
     }
 
-    let finalQuery = query;
-    
     if (conditions.length > 0) {
-      finalQuery = finalQuery.where(and(...conditions));
+      query = query.where(and(...conditions));
     }
 
-    finalQuery = finalQuery.orderBy(desc(transactions.date));
+    query = query.orderBy(desc(transactions.date));
 
     if (filters.limit) {
-      finalQuery = finalQuery.limit(filters.limit);
+      query = query.limit(filters.limit);
     }
 
     if (filters.offset) {
-      finalQuery = finalQuery.offset(filters.offset);
+      query = query.offset(filters.offset);
     }
 
-    const result = await finalQuery;
+    const result = await query;
 
     return result.map(r => ({
       ...r.transactions,
@@ -281,7 +279,12 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
-  async updateTransaction(id: string, updates: Partial<InsertTransaction>): Promise<Transaction> {
+  async getTransaction(id: string): Promise<Transaction | undefined> {
+    const [transaction] = await db.select().from(transactions).where(eq(transactions.id, id));
+    return transaction;
+  }
+
+  async updateTransaction(id: string, updates: any): Promise<Transaction> {
     const [updated] = await db
       .update(transactions)
       .set({ ...updates, updatedAt: new Date() })
