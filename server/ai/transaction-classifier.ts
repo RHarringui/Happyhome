@@ -109,24 +109,24 @@ export class TransactionClassifier {
         messages: [{ role: 'user', content: prompt }],
       });
 
-      // Clean the response text to extract JSON from markdown code blocks
+      // Clean the response text to extract JSON from any markdown formatting
       let responseText = (response.content[0] as any).text;
       
-      // Remove markdown code blocks if present
-      if (responseText.includes('```json')) {
-        const jsonMatch = responseText.match(/```json\s*([\s\S]*?)\s*```/);
+      // Method 1: Try to find JSON within markdown code blocks
+      let jsonMatch = responseText.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/);
+      if (jsonMatch) {
+        responseText = jsonMatch[1];
+      } else {
+        // Method 2: Try to find any JSON object in the text
+        jsonMatch = responseText.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
-          responseText = jsonMatch[1];
-        }
-      } else if (responseText.includes('```')) {
-        const codeMatch = responseText.match(/```\s*([\s\S]*?)\s*```/);
-        if (codeMatch) {
-          responseText = codeMatch[1];
+          responseText = jsonMatch[0];
         }
       }
       
-      // Clean any remaining whitespace and parse JSON
+      // Clean whitespace and parse JSON
       responseText = responseText.trim();
+      console.log('Attempting to parse JSON:', responseText.substring(0, 200) + '...');
       const result = JSON.parse(responseText);
       
       return {
