@@ -16,7 +16,7 @@ import {
   AlertDialogTitle, 
   AlertDialogTrigger 
 } from "@/components/ui/alert-dialog";
-import { FileText, Trash2, Upload, Eye, Users, Calendar } from "lucide-react";
+import { FileText, Trash2, Upload, Eye, Users, Calendar, Download } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { HouseholdWithMembers, Account, Statement } from "@shared/schema";
 
@@ -76,6 +76,22 @@ export default function FileManagementPage() {
 
   const handleDeleteStatement = (statementId: string) => {
     deleteStatementMutation.mutate(statementId);
+  };
+
+  const handleDownloadStatement = (statementId: string, fileName: string) => {
+    const downloadUrl = `/api/statements/${statementId}/download`;
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: "Descarga iniciada",
+      description: `Descargando archivo: ${fileName}`,
+    });
   };
 
   const getAccountName = (accountId: string) => {
@@ -246,6 +262,16 @@ export default function FileManagementPage() {
                               {statement.transactionCount || 0}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                className="text-blue-600 hover:text-blue-800"
+                                onClick={() => handleDownloadStatement(statement.id, statement.fileName)}
+                                data-testid={`button-download-${statement.id}`}
+                                title="Descargar archivo original"
+                              >
+                                <Download className="h-4 w-4" />
+                              </Button>
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                   <Button 

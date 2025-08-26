@@ -305,28 +305,57 @@ export default function ReportsPage() {
                 </div>
                 
                 {/* User Filters */}
-                {currentHousehold && currentHousehold.members && currentHousehold.members.length > 1 && (
+                {currentHousehold && currentHousehold.members && currentHousehold.members.length > 0 && (
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-3">Filtrar por Usuario</label>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {currentHousehold.members.map((member) => (
-                        <div key={member.userId} className="flex items-center space-x-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-3">
+                      Filtrar por Usuario
+                      {currentHousehold.members.length === 1 && (
+                        <span className="text-xs text-gray-500 ml-2">(Solo hay un miembro en este hogar)</span>
+                      )}
+                    </label>
+                    
+                    {currentHousehold.members.length === 1 ? (
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                        <div className="flex items-center space-x-2">
                           <input
                             type="checkbox"
-                            id={`user-${member.userId}`}
-                            checked={selectedUserIds.includes(member.userId)}
-                            onChange={(e) => handleUserToggle(member.userId, e.target.checked)}
+                            id={`user-${currentHousehold.members[0].userId}`}
+                            checked={selectedUserIds.includes(currentHousehold.members[0].userId)}
+                            onChange={(e) => handleUserToggle(currentHousehold.members[0].userId, e.target.checked)}
                             className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
-                            data-testid={`checkbox-user-${member.userId}`}
+                            data-testid={`checkbox-user-${currentHousehold.members[0].userId}`}
                           />
-                          <label htmlFor={`user-${member.userId}`} className="text-sm font-medium text-gray-700 cursor-pointer">
-                            {member.user?.firstName && member.user?.lastName 
-                              ? `${member.user.firstName} ${member.user.lastName}`
-                              : member.user?.email || `Usuario ${member.userId.slice(0, 8)}`}
+                          <label htmlFor={`user-${currentHousehold.members[0].userId}`} className="text-sm font-medium text-gray-700 cursor-pointer">
+                            {currentHousehold.members[0].user?.firstName && currentHousehold.members[0].user?.lastName 
+                              ? `${currentHousehold.members[0].user.firstName} ${currentHousehold.members[0].user.lastName}`
+                              : currentHousehold.members[0].user?.email || `Usuario ${currentHousehold.members[0].userId.slice(0, 8)}`}
                           </label>
                         </div>
-                      ))}
-                    </div>
+                        <p className="text-xs text-blue-600 mt-2">
+                          Puedes invitar más miembros a tu hogar para ver aquí más opciones de filtrado.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {currentHousehold.members.map((member) => (
+                          <div key={member.userId} className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              id={`user-${member.userId}`}
+                              checked={selectedUserIds.includes(member.userId)}
+                              onChange={(e) => handleUserToggle(member.userId, e.target.checked)}
+                              className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
+                              data-testid={`checkbox-user-${member.userId}`}
+                            />
+                            <label htmlFor={`user-${member.userId}`} className="text-sm font-medium text-gray-700 cursor-pointer">
+                              {member.user?.firstName && member.user?.lastName 
+                                ? `${member.user.firstName} ${member.user.lastName}`
+                                : member.user?.email || `Usuario ${member.userId.slice(0, 8)}`}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 

@@ -444,6 +444,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
+      // Delete the original file if it exists
+      if (statement.filePath && require('fs').existsSync(statement.filePath)) {
+        try {
+          require('fs').unlinkSync(statement.filePath);
+        } catch (error) {
+          console.warn(`Failed to delete file: ${statement.filePath}`, error);
+        }
+      }
+
       // Delete all transactions for this statement first
       await storage.deleteTransactionsByStatement(statementId);
       
@@ -454,6 +463,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting statement:", error);
       res.status(500).json({ message: "Failed to delete statement" });
+    }
+  });
+
+  // Download statement file route
+  app.get('/api/statements/:id/download', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const statementId = req.params.id;
+
+      // Verify statement belongs to user's account
+      const statement = await storage.getStatement(statementId);
+      if (!statement) {
+        return res.status(404).json({ message: "Statement not found" });
+      }
+
+      const account = await storage.getAccount(statement.accountId);
+      if (!account || account.userId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Check if file exists
+      if (!statement.filePath || !require('fs').existsSync(statement.filePath)) {
+        return res.status(404).json({ message: "File not found" });
+      }
+
+      // Set appropriate headers for file download
+      const fileName = statement.fileName;
+      const mimeType = statement.fileType === 'pdf' ? 'application/pdf' : 'text/csv';
+      
+      res.setHeader('Content-Type', mimeType);
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      
+      // Send the file
+      res.sendFile(require('path').resolve(statement.filePath));
+    } catch (error) {
+      console.error("Error downloading statement:", error);
+      res.status(500).json({ message: "Failed to download statement" });
     }
   });
 

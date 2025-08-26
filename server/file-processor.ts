@@ -20,6 +20,100 @@ export class FileProcessor {
     this.classifier = new TransactionClassifier();
   }
 
+  private intelligentFallbackClassification(description: string, amount: number) {
+    const desc = description.toLowerCase();
+    
+    // Enhanced fallback classification based on common Chilean merchants and keywords
+    if (desc.includes('uber') || desc.includes('cabify') || desc.includes('didi')) {
+      return {
+        merchantNormalized: 'UBER/CABIFY',
+        description: 'Servicio de transporte privado',
+        categoryL1: 'transporte',
+        categoryL2: 'transporte_privado',
+        confidence: 0.8
+      };
+    }
+    
+    if (desc.includes('netflix') || desc.includes('spotify') || desc.includes('disney')) {
+      return {
+        merchantNormalized: desc.includes('netflix') ? 'NETFLIX' : desc.includes('spotify') ? 'SPOTIFY' : 'DISNEY+',
+        description: 'Suscripción de entretenimiento',
+        categoryL1: 'ocio',
+        categoryL2: 'streaming',
+        confidence: 0.8
+      };
+    }
+    
+    if (desc.includes('falabella') || desc.includes('ripley') || desc.includes('paris')) {
+      return {
+        merchantNormalized: desc.includes('falabella') ? 'FALABELLA' : desc.includes('ripley') ? 'RIPLEY' : 'PARIS',
+        description: 'Compras en tienda departamental',
+        categoryL1: 'compras_retail',
+        categoryL2: 'tiendas_departamentales',
+        confidence: 0.8
+      };
+    }
+    
+    if (desc.includes('jumbo') || desc.includes('lider') || desc.includes('santa isabel') || desc.includes('unimarc')) {
+      return {
+        merchantNormalized: desc.includes('jumbo') ? 'JUMBO' : desc.includes('lider') ? 'LIDER' : desc.includes('santa isabel') ? 'SANTA ISABEL' : 'UNIMARC',
+        description: 'Compras en supermercado',
+        categoryL1: 'alimentacion',
+        categoryL2: 'supermercado',
+        confidence: 0.8
+      };
+    }
+    
+    if (desc.includes('restaurant') || desc.includes('dominos') || desc.includes('papa johns') || desc.includes('burger')) {
+      return {
+        merchantNormalized: 'RESTAURANT',
+        description: 'Comida y restaurantes',
+        categoryL1: 'alimentacion',
+        categoryL2: 'restaurantes',
+        confidence: 0.7
+      };
+    }
+    
+    if (desc.includes('farmacia') || desc.includes('cruz verde') || desc.includes('salcobrand')) {
+      return {
+        merchantNormalized: desc.includes('cruz verde') ? 'CRUZ VERDE' : desc.includes('salcobrand') ? 'SALCOBRAND' : 'FARMACIA',
+        description: 'Compras en farmacia',
+        categoryL1: 'salud',
+        categoryL2: 'farmacia',
+        confidence: 0.8
+      };
+    }
+    
+    if (desc.includes('bencina') || desc.includes('petrobras') || desc.includes('copec') || desc.includes('shell')) {
+      return {
+        merchantNormalized: desc.includes('copec') ? 'COPEC' : desc.includes('shell') ? 'SHELL' : 'PETROBRAS',
+        description: 'Combustible',
+        categoryL1: 'transporte',
+        categoryL2: 'combustible',
+        confidence: 0.8
+      };
+    }
+    
+    // Default fallback based on amount
+    if (Math.abs(amount) > 100000) {
+      return {
+        merchantNormalized: description,
+        description: description,
+        categoryL1: 'vivienda_servicios',
+        categoryL2: 'gastos_grandes',
+        confidence: 0.4
+      };
+    }
+    
+    return {
+      merchantNormalized: description,
+      description: description,
+      categoryL1: 'compras_retail',
+      categoryL2: 'sin_clasificar',
+      confidence: 0.3
+    };
+  }
+
   async processStatement(filePath: string, accountId: string, statementId: string): Promise<void> {
     try {
       // Get the statement info to determine file type
@@ -27,6 +121,23 @@ export class FileProcessor {
       if (!statement) {
         throw new Error(`Statement not found: ${statementId}`);
       }
+
+      // Create permanent storage directory
+      const permanentDir = 'uploads/statements';
+      if (!fs.existsSync(permanentDir)) {
+        fs.mkdirSync(permanentDir, { recursive: true });
+      }
+
+      // Move file to permanent location with unique name
+      const fileExtension = path.extname(statement.fileName);
+      const permanentFileName = `${statementId}${fileExtension}`;
+      const permanentPath = path.join(permanentDir, permanentFileName);
+      
+      // Copy file to permanent location
+      fs.copyFileSync(filePath, permanentPath);
+      
+      // Update statement with file path
+      await storage.updateStatement(statementId, { filePath: permanentPath });
 
       const fileType = statement.fileType.toLowerCase();
       let transactions: ParsedTransaction[] = [];
@@ -47,6 +158,9 @@ export class FileProcessor {
         throw new Error(`Account not found: ${accountId}`);
       }
 
+      // Update statement status to processed
+      await storage.updateStatement(statementId, { reconciliationStatus: 'processed' });
+
       // Process each transaction with AI classification
       for (const transaction of transactions) {
         let classification;
@@ -57,16 +171,11 @@ export class FileProcessor {
             transaction.date.toISOString(),
             account.type
           );
+          console.log(`AI classified "${transaction.description}" as ${classification.categoryL1}/${classification.categoryL2}`);
         } catch (aiError: any) {
-          console.warn('AI classification failed, using fallback:', aiError?.message || 'Unknown error');
-          // Fallback classification when AI fails
-          classification = {
-            merchantNormalized: transaction.description,
-            description: transaction.description,
-            categoryL1: 'compras_retail', // default category
-            categoryL2: 'sin_clasificar',
-            confidence: 0.5
-          };
+          console.warn('AI classification failed, using intelligent fallback:', aiError?.message || 'Unknown error');
+          // Enhanced fallback classification based on keywords
+          classification = this.intelligentFallbackClassification(transaction.description, transaction.amount);
         }
 
         const transactionData: InsertTransaction = {
@@ -92,11 +201,13 @@ export class FileProcessor {
 
       console.log(`Successfully processed and stored ${transactions.length} transactions`);
 
-      // Clean up the uploaded file
+      // Clean up the temporary uploaded file (keep permanent copy)
       try {
         fs.unlinkSync(filePath);
+        console.log(`Cleaned up temporary file: ${filePath}`);
+        console.log(`Original file preserved at: ${permanentPath}`);
       } catch (error) {
-        console.warn(`Failed to delete uploaded file: ${filePath}`, error);
+        console.warn(`Failed to delete temporary uploaded file: ${filePath}`, error);
       }
 
     } catch (error) {
@@ -129,10 +240,11 @@ export class FileProcessor {
     console.log(`PDF text preview (first 1000 chars): ${text.substring(0, 1000)}`);
     console.log(`Total lines extracted: ${lines.length}`);
     
-    // If parsing fails, return mock data but log warning
+    // If parsing fails, return empty array and log warning
     if (lines.length === 0 || text.length < 50) {
-      console.warn('PDF text too short or empty, using fallback sample data');
-      return this.generateFallbackTransactions();
+      console.warn('PDF text too short or empty, no transactions to extract');
+      console.log('Extracted text:', text);
+      return [];
     }
     
     // Enhanced patterns for Chilean bank statements
@@ -161,11 +273,15 @@ export class FileProcessor {
       }
     }
     
-    // If very few transactions found, supplement with more realistic data
-    if (transactions.length < 5) {
-      console.warn(`Only ${transactions.length} transactions parsed from PDF, adding supplementary data`);
-      const supplementary = this.generateSupplementaryTransactions(transactions.length);
-      transactions.push(...supplementary);
+    // Log actual parsing results without adding synthetic data
+    if (transactions.length === 0) {
+      console.warn('No transactions could be parsed from PDF text');
+      console.log('Sample lines from PDF:', lines.slice(0, 10));
+    } else if (transactions.length < 3) {
+      console.warn(`Only ${transactions.length} transactions parsed. PDF might need better parsing patterns.`);
+      console.log('Sample lines that didn\'t match:', lines.filter(line => 
+        !this.isHeaderOrFooter(line) && !this.parseTransactionLine(line)
+      ).slice(0, 5));
     }
     
     console.log(`Final parsed total: ${transactions.length} transactions from PDF text`);
@@ -177,13 +293,13 @@ export class FileProcessor {
       // Enhanced parsing for Chilean bank statements with more patterns
       
       // Pattern 1: DD/MM/YYYY Description Amount (most common)
-      let match = line.match(/(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})\s+(.{10,})\s+([\+\-]?\$?[\d\.,]+)$/i);
+      let match = line.match(/(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4})\s+(.{5,})\s+([\+\-]?\$?[\d\.,]+)$/i);
       if (match) {
         const [, dateStr, description, amountStr] = match;
         const date = this.parseDate(dateStr);
         const amount = this.parseAmount(amountStr);
         
-        if (date && amount !== null && Math.abs(amount) > 100) { // Filter small amounts
+        if (date && amount !== null && Math.abs(amount) > 10) { // Include smaller amounts
           return {
             date,
             description: description.trim(),
@@ -201,7 +317,7 @@ export class FileProcessor {
         const date = this.parseDate(dateStr);
         const amount = this.parseAmount(amountStr);
         
-        if (date && amount !== null && Math.abs(amount) > 100) {
+        if (date && amount !== null && Math.abs(amount) > 10) {
           return {
             date,
             description: description.trim(),
@@ -220,7 +336,7 @@ export class FileProcessor {
         const date = this.parseDate(dateMatch[1]);
         const amount = this.parseAmount(chileanAmountMatch[0]);
         
-        if (date && amount !== null && Math.abs(amount) > 100) {
+        if (date && amount !== null && Math.abs(amount) > 10) {
           // Extract description (everything between date and amount)
           let description = line
             .replace(dateMatch[0], '')

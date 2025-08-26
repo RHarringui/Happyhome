@@ -224,6 +224,15 @@ export class DatabaseStorage implements IStorage {
     await db.delete(statements).where(eq(statements.id, id));
   }
 
+  async updateStatement(id: string, updates: any): Promise<Statement> {
+    const [updated] = await db
+      .update(statements)
+      .set({ ...updates })
+      .where(eq(statements.id, id))
+      .returning();
+    return updated;
+  }
+
   async deleteTransactionsByStatement(statementId: string): Promise<void> {
     await db.delete(transactions).where(eq(transactions.statementId, statementId));
   }

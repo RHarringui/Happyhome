@@ -90,6 +90,7 @@ export const statements = pgTable("statements", {
   periodMonth: varchar("period_month").notNull(), // YYYY-MM format
   fileName: varchar("file_name").notNull(),
   fileType: varchar("file_type").notNull(), // pdf, csv
+  filePath: varchar("file_path"), // Path to original file for download
   totalBilled: decimal("total_billed", { precision: 12, scale: 2 }),
   subtotalA: decimal("subtotal_a", { precision: 12, scale: 2 }),
   subtotalB: decimal("subtotal_b", { precision: 12, scale: 2 }),
