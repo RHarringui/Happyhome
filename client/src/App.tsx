@@ -11,6 +11,7 @@ import Upload from "@/pages/upload";
 import Categories from "@/pages/categories";
 import Reports from "@/pages/reports";
 import Members from "@/pages/members";
+import Settlement from "@/pages/settlement";
 import Accounts from "@/pages/accounts";
 import FileManagement from "@/pages/file-management";
 
@@ -28,6 +29,7 @@ function Router() {
           <Route path="/categories" component={Categories} />
           <Route path="/reports" component={Reports} />
           <Route path="/members" component={Members} />
+          <Route path="/settlement" component={Settlement} />
           <Route path="/accounts" component={Accounts} />
           <Route path="/files" component={FileManagement} />
         </>

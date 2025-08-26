@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,8 @@ import {
   UserPlus,
   Copy,
   Users,
-  CreditCard
+  CreditCard,
+  Calculator
 } from "lucide-react";
 import HouseholdModal from "@/components/modals/household-modal";
 import JoinHouseholdModal from "@/components/modals/join-household-modal";
@@ -37,6 +38,13 @@ export default function Navigation({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isHouseholdModalOpen, setIsHouseholdModalOpen] = useState(false);
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
+
+  // Auto-select household when user only has one
+  React.useEffect(() => {
+    if (households.length === 1 && !selectedHouseholdId) {
+      onHouseholdChange(households[0].id);
+    }
+  }, [households, selectedHouseholdId, onHouseholdChange]);
 
   const handleLogout = () => {
     window.location.href = "/api/logout";
@@ -72,6 +80,7 @@ export default function Navigation({
     { path: "/categories", icon: Tags, label: "Categorías", testId: "link-categories" },
     { path: "/reports", icon: FileText, label: "Reportes", testId: "link-reports" },
     { path: "/members", icon: Users, label: "Miembros", testId: "link-members" },
+    { path: "/settlement", icon: Calculator, label: "Liquidación", testId: "link-settlement" },
     { path: "/accounts", icon: CreditCard, label: "Cuentas", testId: "link-accounts" },
   ];
 
@@ -109,41 +118,58 @@ export default function Navigation({
 
             {/* Right side */}
             <div className="flex items-center space-x-4">
-              {/* Household selector */}
-              <div className="relative">
+              {/* Household selector - only show if multiple households */}
+              {households.length > 1 ? (
+                <div className="relative">
+                  <div className="flex items-center space-x-2">
+                    <Select value={selectedHouseholdId} onValueChange={onHouseholdChange}>
+                      <SelectTrigger className="w-48" data-testid="select-household">
+                        <SelectValue placeholder="Seleccionar hogar" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {households.map((household) => (
+                          <SelectItem key={household.id} value={household.id}>
+                            {household.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => setIsHouseholdModalOpen(true)}
+                      data-testid="button-add-household"
+                      title="Crear nuevo hogar"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => setIsJoinModalOpen(true)}
+                      data-testid="button-join-household"
+                      title="Unirse a un hogar"
+                    >
+                      <UserPlus className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ) : households.length === 1 ? (
                 <div className="flex items-center space-x-2">
-                  <Select value={selectedHouseholdId} onValueChange={onHouseholdChange}>
-                    <SelectTrigger className="w-48" data-testid="select-household">
-                      <SelectValue placeholder="Seleccionar hogar" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {households.map((household) => (
-                        <SelectItem key={household.id} value={household.id}>
-                          {household.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    onClick={() => setIsHouseholdModalOpen(true)}
-                    data-testid="button-add-household"
-                    title="Crear nuevo hogar"
-                  >
-                    <Plus className="h-4 w-4" />
-                  </Button>
+                  <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-md">
+                    {households[0].name}
+                  </div>
                   <Button 
                     size="sm" 
                     variant="outline"
                     onClick={() => setIsJoinModalOpen(true)}
                     data-testid="button-join-household"
-                    title="Unirse a un hogar"
+                    title="Unirse a otro hogar"
                   >
                     <UserPlus className="h-4 w-4" />
                   </Button>
                 </div>
-              </div>
+              ) : null}
 
               {/* User info */}
               <div className="flex items-center space-x-3">

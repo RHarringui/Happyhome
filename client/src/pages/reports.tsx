@@ -40,6 +40,7 @@ export default function ReportsPage() {
   const [endDate, setEndDate] = useState<string>("2025-01");
   const [selectedAccountTypes, setSelectedAccountTypes] = useState<string[]>([]);
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [viewType, setViewType] = useState<"table" | "charts">("table");
   // const [currentFilters, setCurrentFilters] = useState<ReportFilters | null>(null);
   const [selectedTransaction, setSelectedTransaction] = useState<TransactionWithDetails | null>(null);
@@ -75,6 +76,9 @@ export default function ReportsPage() {
     retry: false,
   });
 
+  // Get current household to show members
+  const currentHousehold = households.find(h => h.id === selectedHouseholdId);
+  
   // Filter transactions based on current filters
   const filteredTransactionsList = allTransactions.filter(transaction => {
     // Date filter
@@ -93,6 +97,11 @@ export default function ReportsPage() {
     
     // Account ID filter
     if (selectedAccountIds.length > 0 && !selectedAccountIds.includes(transaction.statement.account.id)) {
+      return false;
+    }
+    
+    // User filter
+    if (selectedUserIds.length > 0 && !selectedUserIds.includes(transaction.userId)) {
       return false;
     }
     
@@ -162,6 +171,14 @@ export default function ReportsPage() {
       setSelectedAccountIds(prev => [...prev, accountId]);
     } else {
       setSelectedAccountIds(prev => prev.filter(id => id !== accountId));
+    }
+  };
+  
+  const handleUserToggle = (userId: string, checked: boolean) => {
+    if (checked) {
+      setSelectedUserIds(prev => [...prev, userId]);
+    } else {
+      setSelectedUserIds(prev => prev.filter(id => id !== userId));
     }
   };
   
@@ -287,6 +304,32 @@ export default function ReportsPage() {
                   </div>
                 </div>
                 
+                {/* User Filters */}
+                {currentHousehold && currentHousehold.members && currentHousehold.members.length > 1 && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-3">Filtrar por Usuario</label>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {currentHousehold.members.map((member) => (
+                        <div key={member.userId} className="flex items-center space-x-2">
+                          <input
+                            type="checkbox"
+                            id={`user-${member.userId}`}
+                            checked={selectedUserIds.includes(member.userId)}
+                            onChange={(e) => handleUserToggle(member.userId, e.target.checked)}
+                            className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
+                            data-testid={`checkbox-user-${member.userId}`}
+                          />
+                          <label htmlFor={`user-${member.userId}`} className="text-sm font-medium text-gray-700 cursor-pointer">
+                            {member.user?.firstName && member.user?.lastName 
+                              ? `${member.user.firstName} ${member.user.lastName}`
+                              : member.user?.email || `Usuario ${member.userId.slice(0, 8)}`}
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Account Type Filters */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-3">Tipos de Cuenta</label>
