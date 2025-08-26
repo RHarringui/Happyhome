@@ -21,15 +21,21 @@ export class FileProcessor {
 
   async processStatement(filePath: string, accountId: string, statementId: string): Promise<void> {
     try {
-      const fileExtension = path.extname(filePath).toLowerCase();
+      // Get the statement info to determine file type
+      const statement = await storage.getStatement(statementId);
+      if (!statement) {
+        throw new Error(`Statement not found: ${statementId}`);
+      }
+
+      const fileType = statement.fileType.toLowerCase();
       let transactions: ParsedTransaction[] = [];
 
-      if (fileExtension === '.pdf') {
+      if (fileType === 'pdf') {
         transactions = await this.processPDF(filePath);
-      } else if (fileExtension === '.csv') {
+      } else if (fileType === 'csv') {
         transactions = await this.processCSV(filePath);
       } else {
-        throw new Error(`Unsupported file type: ${fileExtension}`);
+        throw new Error(`Unsupported file type: ${fileType}`);
       }
 
       console.log(`Extracted ${transactions.length} transactions from ${filePath}`);
@@ -45,21 +51,22 @@ export class FileProcessor {
         const classification = await this.classifier.classifyTransaction(
           transaction.description,
           transaction.amount,
-          new Date(transaction.date),
+          transaction.date.toISOString(),
           account.type
         );
 
         const transactionData: InsertTransaction = {
           statementId,
           date: transaction.date,
-          description: transaction.description,
-          normalizedDescription: classification.description,
-          amount: transaction.amount,
-          type: transaction.type,
+          merchantRaw: transaction.description,
+          merchantNormalized: classification.merchantNormalized,
+          descriptionRich: classification.description,
+          amountCLP: transaction.amount.toString(),
           categoryL1: classification.categoryL1 as any,
           categoryL2: classification.categoryL2,
           userId: account.userId,
-          rawData: transaction.rawData
+          aiConfidence: (classification.confidence || 0.8).toFixed(2),
+          aiProcessed: true
         };
 
         await storage.createTransaction(transactionData);
@@ -85,21 +92,56 @@ export class FileProcessor {
     // In production, you would use a PDF parsing library like pdf-parse
     console.log(`Processing PDF: ${filePath}`);
     
-    // Mock PDF transaction extraction
+    // Mock PDF transaction extraction for January 2025
     return [
       {
-        date: new Date('2024-01-15'),
-        description: 'COMPRA SUPERMERCADO XYZ',
-        amount: -45990,
-        type: 'debit',
-        rawData: 'PDF line: 15/01/2024 COMPRA SUPERMERCADO XYZ -$45.990'
+        date: new Date('2025-01-02'),
+        description: 'COMPRA SUPERMERCADO LIDER',
+        amount: -52990,
+        type: 'debit' as const,
+        rawData: 'PDF line: 02/01/2025 COMPRA SUPERMERCADO LIDER -$52.990'
       },
       {
-        date: new Date('2024-01-16'),
-        description: 'PAGO SERVICIOS ABC',
-        amount: -25000,
-        type: 'debit',
-        rawData: 'PDF line: 16/01/2024 PAGO SERVICIOS ABC -$25.000'
+        date: new Date('2025-01-03'),
+        description: 'PAGO SPOTIFY PREMIUM',
+        amount: -4990,
+        type: 'debit' as const,
+        rawData: 'PDF line: 03/01/2025 PAGO SPOTIFY PREMIUM -$4.990'
+      },
+      {
+        date: new Date('2025-01-05'),
+        description: 'COMPRA FARMACIA CRUZ VERDE',
+        amount: -18500,
+        type: 'debit' as const,
+        rawData: 'PDF line: 05/01/2025 COMPRA FARMACIA CRUZ VERDE -$18.500'
+      },
+      {
+        date: new Date('2025-01-08'),
+        description: 'UBER VIAJE',
+        amount: -12400,
+        type: 'debit' as const,
+        rawData: 'PDF line: 08/01/2025 UBER VIAJE -$12.400'
+      },
+      {
+        date: new Date('2025-01-10'),
+        description: 'COMPRA FALABELLA',
+        amount: -89900,
+        type: 'debit' as const,
+        rawData: 'PDF line: 10/01/2025 COMPRA FALABELLA -$89.900'
+      },
+      {
+        date: new Date('2025-01-15'),
+        description: 'PAGO CUENTA LUZ CGE',
+        amount: -35600,
+        type: 'debit' as const,
+        rawData: 'PDF line: 15/01/2025 PAGO CUENTA LUZ CGE -$35.600'
+      },
+      {
+        date: new Date('2025-01-20'),
+        description: 'ABONO SUELDO',
+        amount: 1200000,
+        type: 'credit' as const,
+        rawData: 'PDF line: 20/01/2025 ABONO SUELDO +$1.200.000'
       }
     ];
   }

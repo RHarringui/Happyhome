@@ -69,6 +69,9 @@ export interface IStorage {
     feesAndInterest: number;
   }>;
 
+  // Statement operations  
+  getStatement(id: string): Promise<Statement | undefined>;
+
   // Merchant dictionary operations
   createMerchantRule(rule: InsertMerchantDictionary): Promise<MerchantDictionary>;
   searchMerchantRule(merchantName: string): Promise<MerchantDictionary | undefined>;
@@ -201,17 +204,17 @@ export class DatabaseStorage implements IStorage {
     return newStatement;
   }
 
+  async getStatement(id: string): Promise<Statement | undefined> {
+    const [statement] = await db.select().from(statements).where(eq(statements.id, id));
+    return statement;
+  }
+
   async getStatements(accountId: string): Promise<Statement[]> {
     return await db
       .select()
       .from(statements)
       .where(eq(statements.accountId, accountId))
       .orderBy(desc(statements.uploadedAt));
-  }
-
-  async getStatement(id: string): Promise<Statement | undefined> {
-    const [statement] = await db.select().from(statements).where(eq(statements.id, id));
-    return statement;
   }
 
   // Transaction operations
