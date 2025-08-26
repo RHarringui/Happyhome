@@ -10,6 +10,8 @@ import Dashboard from "@/pages/dashboard";
 import Upload from "@/pages/upload";
 import Categories from "@/pages/categories";
 import Reports from "@/pages/reports";
+import Members from "@/pages/members";
+import Accounts from "@/pages/accounts";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -24,6 +26,8 @@ function Router() {
           <Route path="/upload" component={Upload} />
           <Route path="/categories" component={Categories} />
           <Route path="/reports" component={Reports} />
+          <Route path="/members" component={Members} />
+          <Route path="/accounts" component={Accounts} />
         </>
       )}
       <Route component={NotFound} />

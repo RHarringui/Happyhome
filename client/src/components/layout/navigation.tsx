@@ -13,7 +13,9 @@ import {
   X,
   Plus,
   UserPlus,
-  Copy
+  Copy,
+  Users,
+  CreditCard
 } from "lucide-react";
 import HouseholdModal from "@/components/modals/household-modal";
 import JoinHouseholdModal from "@/components/modals/join-household-modal";
@@ -68,6 +70,8 @@ export default function Navigation({
     { path: "/upload", icon: Upload, label: "Subir Cartolas", testId: "link-upload" },
     { path: "/categories", icon: Tags, label: "Categorías", testId: "link-categories" },
     { path: "/reports", icon: FileText, label: "Reportes", testId: "link-reports" },
+    { path: "/members", icon: Users, label: "Miembros", testId: "link-members" },
+    { path: "/accounts", icon: CreditCard, label: "Cuentas", testId: "link-accounts" },
   ];
 
   return (
