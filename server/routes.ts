@@ -445,9 +445,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Delete the original file if it exists
-      if (statement.filePath && require('fs').existsSync(statement.filePath)) {
+      const fs = await import('fs');
+      if (statement.filePath && fs.existsSync(statement.filePath)) {
         try {
-          require('fs').unlinkSync(statement.filePath);
+          fs.unlinkSync(statement.filePath);
         } catch (error) {
           console.warn(`Failed to delete file: ${statement.filePath}`, error);
         }
@@ -463,6 +464,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting statement:", error);
       res.status(500).json({ message: "Failed to delete statement" });
+    }
+  });
+
+  // Test manual processing
+  app.post('/api/statements/test-process', isAuthenticated, async (req: any, res) => {
+    try {
+      const fs = await import('fs');
+      
+      // Manual mapping of files to statements based on upload times
+      const mappings = [
+        { statementId: '4b330b62-7a08-4bf5-8de0-e617dc08b588', fileName: '5725f46c1ad08f48dbf1b239847a6ed1' },
+        { statementId: 'c763b36d-9b2b-4bd7-ad3b-6f5c31108c44', fileName: '58462aed022dc7516bf5d0e5366c68b3' },
+        { statementId: 'b440f3a5-e664-4c62-9c07-1116efb51ea0', fileName: '3f4c81447598724f0e37bfeb6389efd1' },
+      ];
+      
+      const results = [];
+      
+      for (const mapping of mappings) {
+        try {
+          const uploadPath = `uploads/${mapping.fileName}`;
+          if (fs.existsSync(uploadPath)) {
+            const statement = await storage.getStatement(mapping.statementId);
+            if (statement) {
+              console.log(`Processing statement ${mapping.statementId} from file ${uploadPath}`);
+              const { fileProcessor } = await import('./file-processor');
+              await fileProcessor.processStatement(uploadPath, statement.accountId, mapping.statementId);
+              results.push({ statementId: mapping.statementId, status: 'success' });
+            } else {
+              results.push({ statementId: mapping.statementId, status: 'statement not found' });
+            }
+          } else {
+            results.push({ statementId: mapping.statementId, status: 'file not found' });
+          }
+        } catch (error: any) {
+          console.error(`Error processing ${mapping.statementId}:`, error);
+          results.push({ statementId: mapping.statementId, status: 'error', error: error.message });
+        }
+      }
+      
+      res.json({ message: 'Test processing completed', results });
+    } catch (error) {
+      console.error("Error in test processing:", error);
+      res.status(500).json({ message: "Failed test processing" });
     }
   });
 
@@ -484,31 +528,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const statement of pendingStatements) {
         try {
           // Find the original uploaded file
-          const glob = require('glob');
-          const fs = require('fs');
-          let uploadPath = glob.sync(`uploads/${statement.id}*`)[0];
+          const fs = await import('fs');
+          let uploadPath: string | undefined;
           
-          if (!uploadPath) {
-            // Find by upload time match
+          // First try to find by statement ID (exact match)
+          const idFiles = fs.readdirSync('uploads/').filter((f: string) => f.startsWith(statement.id));
+          if (idFiles.length > 0) {
+            uploadPath = `uploads/${idFiles[0]}`;
+          } else {
+            // Find by upload time match (within 5 minutes)
             const statementTime = statement.uploadedAt ? new Date(statement.uploadedAt).getTime() : Date.now();
-            const allFiles = glob.sync(`uploads/*`);
+            const allFiles = fs.readdirSync('uploads/').map(f => `uploads/${f}`);
+            
             uploadPath = allFiles.find((f: string) => {
               try {
-                return Math.abs(fs.statSync(f).birthtime.getTime() - statementTime) < 60000; // Within 1 minute
+                const fileTime = fs.statSync(f).birthtime.getTime();
+                const timeDiff = Math.abs(fileTime - statementTime);
+                console.log(`File ${f}: uploaded ${new Date(fileTime).toISOString()}, statement ${new Date(statementTime).toISOString()}, diff: ${timeDiff}ms`);
+                return timeDiff < 300000; // Within 5 minutes
               } catch (e) {
                 return false;
               }
             });
-          }
-          
-          if (!uploadPath) {
-            // Try to find by original filename pattern  
-            const possibleFiles = fs.readdirSync('uploads/').filter((f: string) => 
-              f.includes(statement.fileName.replace(/\.[^/.]+$/, "").slice(0, 10)));
-              
-            if (possibleFiles.length > 0) {
-              uploadPath = `uploads/${possibleFiles[0]}`;
-            }
           }
           
           if (uploadPath) {
@@ -554,7 +595,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Check if file exists
-      if (!statement.filePath || !require('fs').existsSync(statement.filePath)) {
+      const fs = await import('fs');
+      if (!statement.filePath || !fs.existsSync(statement.filePath)) {
         return res.status(404).json({ message: "File not found" });
       }
 
@@ -566,7 +608,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
       
       // Send the file
-      res.sendFile(require('path').resolve(statement.filePath));
+      const path = await import('path');
+      res.sendFile(path.resolve(statement.filePath));
     } catch (error) {
       console.error("Error downloading statement:", error);
       res.status(500).json({ message: "Failed to download statement" });

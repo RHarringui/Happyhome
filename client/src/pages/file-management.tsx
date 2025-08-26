@@ -120,8 +120,38 @@ export default function FileManagementPage() {
     }
   });
 
+  const testProcessMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/statements/test-process', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!response.ok) throw new Error('Failed to test process statements');
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Procesamiento de prueba completado",
+        description: `Resultados: ${JSON.stringify(data.results)}`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/statements'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/transactions'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error al procesar",
+        description: error?.message || "Error desconocido",
+        variant: "destructive",
+      });
+    }
+  });
+
   const handleReprocessPending = () => {
     reprocessPendingMutation.mutate();
+  };
+
+  const handleTestProcess = () => {
+    testProcessMutation.mutate();
   };
 
   const getAccountName = (accountId: string) => {
@@ -163,18 +193,33 @@ export default function FileManagementPage() {
               </p>
             </div>
             
-            <Button 
-              onClick={handleReprocessPending}
-              disabled={reprocessPendingMutation.isPending}
-              variant="outline"
-              className="flex items-center space-x-2"
-              data-testid="button-reprocess-pending"
-            >
-              <RefreshCw className={`h-4 w-4 ${reprocessPendingMutation.isPending ? 'animate-spin' : ''}`} />
-              <span>
-                {reprocessPendingMutation.isPending ? 'Procesando...' : 'Reprocesar Pendientes'}
-              </span>
-            </Button>
+            <div className="flex space-x-2">
+              <Button 
+                onClick={handleTestProcess}
+                disabled={testProcessMutation.isPending}
+                variant="outline"
+                className="flex items-center space-x-2"
+                data-testid="button-test-process"
+              >
+                <RefreshCw className={`h-4 w-4 ${testProcessMutation.isPending ? 'animate-spin' : ''}`} />
+                <span>
+                  {testProcessMutation.isPending ? 'Procesando...' : 'Procesar Ahora'}
+                </span>
+              </Button>
+              
+              <Button 
+                onClick={handleReprocessPending}
+                disabled={reprocessPendingMutation.isPending}
+                variant="outline"
+                className="flex items-center space-x-2"
+                data-testid="button-reprocess-pending"
+              >
+                <RefreshCw className={`h-4 w-4 ${reprocessPendingMutation.isPending ? 'animate-spin' : ''}`} />
+                <span>
+                  {reprocessPendingMutation.isPending ? 'Procesando...' : 'Reprocesar Auto'}
+                </span>
+              </Button>
+            </div>
           </div>
         </div>
 
