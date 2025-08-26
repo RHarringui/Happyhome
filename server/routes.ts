@@ -466,6 +466,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Reprocess pending statements
+  app.post('/api/statements/reprocess-pending', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Get all pending statements for this user
+      const pendingStatements = await storage.getPendingStatements(userId);
+      
+      if (pendingStatements.length === 0) {
+        return res.json({ message: "No pending statements to process", processed: 0 });
+      }
+
+      let processedCount = 0;
+      const errors: string[] = [];
+
+      for (const statement of pendingStatements) {
+        try {
+          // Find the original uploaded file
+          const glob = require('glob');
+          const fs = require('fs');
+          let uploadPath = glob.sync(`uploads/${statement.id}*`)[0];
+          
+          if (!uploadPath) {
+            // Find by upload time match
+            const statementTime = statement.uploadedAt ? new Date(statement.uploadedAt).getTime() : Date.now();
+            const allFiles = glob.sync(`uploads/*`);
+            uploadPath = allFiles.find((f: string) => {
+              try {
+                return Math.abs(fs.statSync(f).birthtime.getTime() - statementTime) < 60000; // Within 1 minute
+              } catch (e) {
+                return false;
+              }
+            });
+          }
+          
+          if (!uploadPath) {
+            // Try to find by original filename pattern  
+            const possibleFiles = fs.readdirSync('uploads/').filter((f: string) => 
+              f.includes(statement.fileName.replace(/\.[^/.]+$/, "").slice(0, 10)));
+              
+            if (possibleFiles.length > 0) {
+              uploadPath = `uploads/${possibleFiles[0]}`;
+            }
+          }
+          
+          if (uploadPath) {
+            console.log(`Processing statement ${statement.id} from file ${uploadPath}`);
+            const { fileProcessor } = await import('./file-processor');
+            await fileProcessor.processStatement(uploadPath, statement.accountId, statement.id);
+            processedCount++;
+          } else {
+            errors.push(`File not found for statement ${statement.id}: ${statement.fileName}`);
+          }
+        } catch (error: any) {
+          console.error(`Error processing statement ${statement.id}:`, error);
+          errors.push(`${statement.fileName}: ${error.message}`);
+        }
+      }
+
+      res.json({ 
+        message: `Processed ${processedCount} statements`, 
+        processed: processedCount,
+        errors: errors.length > 0 ? errors : undefined
+      });
+    } catch (error) {
+      console.error("Error reprocessing statements:", error);
+      res.status(500).json({ message: "Failed to reprocess statements" });
+    }
+  });
+
   // Download statement file route
   app.get('/api/statements/:id/download', isAuthenticated, async (req: any, res) => {
     try {

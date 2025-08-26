@@ -16,7 +16,7 @@ import {
   AlertDialogTitle, 
   AlertDialogTrigger 
 } from "@/components/ui/alert-dialog";
-import { FileText, Trash2, Upload, Eye, Users, Calendar, Download } from "lucide-react";
+import { FileText, Trash2, Upload, Eye, Users, Calendar, Download, RefreshCw } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { HouseholdWithMembers, Account, Statement } from "@shared/schema";
 
@@ -94,6 +94,36 @@ export default function FileManagementPage() {
     });
   };
 
+  const reprocessPendingMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/statements/reprocess-pending', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!response.ok) throw new Error('Failed to reprocess statements');
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Reprocesamiento completado",
+        description: `Se procesaron ${data.processed} archivos exitosamente`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/statements'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/transactions'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error al reprocesar",
+        description: error?.message || "Error desconocido",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleReprocessPending = () => {
+    reprocessPendingMutation.mutate();
+  };
+
   const getAccountName = (accountId: string) => {
     const account = accounts.find(acc => acc.id === accountId);
     return account?.accountName || `${account?.bank} ****${account?.last4}` || 'Cuenta desconocida';
@@ -132,6 +162,19 @@ export default function FileManagementPage() {
                 Administra todos los archivos subidos por los miembros del hogar.
               </p>
             </div>
+            
+            <Button 
+              onClick={handleReprocessPending}
+              disabled={reprocessPendingMutation.isPending}
+              variant="outline"
+              className="flex items-center space-x-2"
+              data-testid="button-reprocess-pending"
+            >
+              <RefreshCw className={`h-4 w-4 ${reprocessPendingMutation.isPending ? 'animate-spin' : ''}`} />
+              <span>
+                {reprocessPendingMutation.isPending ? 'Procesando...' : 'Reprocesar Pendientes'}
+              </span>
+            </Button>
           </div>
         </div>
 

@@ -237,6 +237,18 @@ export class DatabaseStorage implements IStorage {
     await db.delete(transactions).where(eq(transactions.statementId, statementId));
   }
 
+  async getPendingStatements(userId: string): Promise<Statement[]> {
+    return await db
+      .select()
+      .from(statements)
+      .innerJoin(accounts, eq(statements.accountId, accounts.id))
+      .where(and(
+        eq(accounts.userId, userId),
+        eq(statements.reconciliationStatus, 'pending')
+      ))
+      .then(rows => rows.map(row => row.statements));
+  }
+
   async getTransactionCount(statementId: string): Promise<number> {
     const result = await db
       .select({ count: sql<number>`count(*)` })
