@@ -183,9 +183,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         fileType: path.extname(req.file.originalname).toLowerCase().substring(1),
       });
 
-      // TODO: Process the uploaded file and extract transactions
-      // For now, return the statement
-      res.json({ message: "File uploaded successfully", statement });
+      // Process the uploaded file and extract transactions
+      try {
+        const { fileProcessor } = await import('./file-processor');
+        await fileProcessor.processStatement(req.file.path, accountId, statement.id);
+        res.json({ message: "File processed successfully", statement });
+      } catch (processingError) {
+        console.error("Error processing file:", processingError);
+        res.json({ 
+          message: "File uploaded but processing failed", 
+          statement,
+          warning: "File processing encountered errors"
+        });
+      }
     } catch (error) {
       console.error("Error uploading file:", error);
       res.status(500).json({ message: "Failed to upload file" });
@@ -382,6 +392,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error getting learning stats:", error);
       res.status(500).json({ message: "Failed to get learning stats" });
+    }
+  });
+
+  // Excel export route
+  app.post('/api/reports/excel', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const filters = req.body;
+      
+      const { excelGenerator } = await import('./excel-generator');
+      const buffer = await excelGenerator.generateReport(filters, userId);
+      
+      const filename = `reporte-financiero-${new Date().toISOString().split('T')[0]}.xlsx`;
+      
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.send(buffer);
+    } catch (error) {
+      console.error("Error generating Excel report:", error);
+      res.status(500).json({ message: "Failed to generate Excel report" });
     }
   });
 

@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/layout/navigation";
+import PeriodSelector, { type ReportFilters } from "@/components/reports/period-selector";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { TrendingUp, Download, Calendar, Users } from "lucide-react";
-import type { HouseholdWithMembers, TransactionWithDetails } from "@shared/schema";
+import { apiRequest } from "@/lib/queryClient";
+import type { HouseholdWithMembers, TransactionWithDetails, Account } from "@shared/schema";
 
 const COLORS = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#f97316', '#06b6d4', '#84cc16'];
 
@@ -27,9 +30,16 @@ export default function ReportsPage() {
   const [selectedHouseholdId, setSelectedHouseholdId] = useState<string>("");
   const [selectedPeriod, setSelectedPeriod] = useState<string>("2024-01");
   const [viewType, setViewType] = useState<"category" | "person" | "month">("category");
+  const [currentFilters, setCurrentFilters] = useState<ReportFilters | null>(null);
+  const { toast } = useToast();
 
   const { data: households = [] } = useQuery<HouseholdWithMembers[]>({
     queryKey: ["/api/households"],
+    retry: false,
+  });
+
+  const { data: accounts = [] } = useQuery<Account[]>({
+    queryKey: ["/api/accounts"],
     retry: false,
   });
 
@@ -92,6 +102,47 @@ export default function ReportsPage() {
       currency: 'CLP',
       minimumFractionDigits: 0,
     }).format(value);
+  };
+
+  const excelExportMutation = useMutation({
+    mutationFn: async (filters: ReportFilters) => {
+      const response = await apiRequest("POST", "/api/reports/excel", filters);
+      return response.blob();
+    },
+    onSuccess: (blob) => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `reporte-financiero-${new Date().toISOString().split('T')[0]}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      toast({
+        title: "Excel exportado",
+        description: "El reporte se ha descargado exitosamente",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "No se pudo generar el reporte Excel",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleGenerateReport = (filters: ReportFilters) => {
+    setCurrentFilters(filters);
+    toast({
+      title: "Reporte generado",
+      description: "Los filtros se han aplicado correctamente",
+    });
+  };
+
+  const handleExportExcel = (filters: ReportFilters) => {
+    excelExportMutation.mutate(filters);
   };
 
   const handleExport = () => {
@@ -170,6 +221,14 @@ export default function ReportsPage() {
           </Card>
         ) : (
           <div className="space-y-6">
+            {/* Period and Account Selector */}
+            <PeriodSelector
+              accounts={accounts}
+              onGenerateReport={handleGenerateReport}
+              onExportExcel={handleExportExcel}
+              isLoading={excelExportMutation.isPending}
+            />
+
             {/* Summary Cards */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <Card data-testid="card-total-expenses">
