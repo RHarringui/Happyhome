@@ -174,9 +174,9 @@ export default function QuickUpload() {
         )}
 
         <div className="mt-6 flex justify-center">
-          <Button onClick={() => setLocation("/upload")} data-testid="button-go-to-upload">
+          <Button onClick={() => setLocation("/files")} data-testid="button-go-to-upload">
             <Upload className="h-4 w-4 mr-2" />
-            Ir a Subida Completa
+            Ir a Gestión Completa
           </Button>
         </div>
       </CardContent>

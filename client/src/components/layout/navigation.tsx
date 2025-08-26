@@ -75,8 +75,7 @@ export default function Navigation({
 
   const navigationItems = [
     { path: "/", icon: Home, label: "Dashboard", testId: "link-dashboard" },
-    { path: "/upload", icon: Upload, label: "Subir Cartolas", testId: "link-upload" },
-    { path: "/files", icon: FileText, label: "Gestión de Archivos", testId: "link-files" },
+    { path: "/files", icon: FileText, label: "Gestión de Cartolas", testId: "link-files" },
     { path: "/categories", icon: Tags, label: "Categorías", testId: "link-categories" },
     { path: "/reports", icon: FileText, label: "Reportes", testId: "link-reports" },
     { path: "/members", icon: Users, label: "Miembros", testId: "link-members" },

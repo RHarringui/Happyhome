@@ -7,7 +7,6 @@ import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
-import Upload from "@/pages/upload";
 import Categories from "@/pages/categories";
 import Reports from "@/pages/reports";
 import Members from "@/pages/members";
@@ -25,7 +24,6 @@ function Router() {
       ) : (
         <>
           <Route path="/" component={Dashboard} />
-          <Route path="/upload" component={Upload} />
           <Route path="/categories" component={Categories} />
           <Route path="/reports" component={Reports} />
           <Route path="/members" component={Members} />
