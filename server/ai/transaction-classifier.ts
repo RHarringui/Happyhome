@@ -109,7 +109,25 @@ export class TransactionClassifier {
         messages: [{ role: 'user', content: prompt }],
       });
 
-      const result = JSON.parse((response.content[0] as any).text);
+      // Clean the response text to extract JSON from markdown code blocks
+      let responseText = (response.content[0] as any).text;
+      
+      // Remove markdown code blocks if present
+      if (responseText.includes('```json')) {
+        const jsonMatch = responseText.match(/```json\s*([\s\S]*?)\s*```/);
+        if (jsonMatch) {
+          responseText = jsonMatch[1];
+        }
+      } else if (responseText.includes('```')) {
+        const codeMatch = responseText.match(/```\s*([\s\S]*?)\s*```/);
+        if (codeMatch) {
+          responseText = codeMatch[1];
+        }
+      }
+      
+      // Clean any remaining whitespace and parse JSON
+      responseText = responseText.trim();
+      const result = JSON.parse(responseText);
       
       return {
         merchantNormalized: result.merchantNormalized,
