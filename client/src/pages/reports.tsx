@@ -38,7 +38,6 @@ export default function ReportsPage() {
   const [selectedHouseholdId, setSelectedHouseholdId] = useState<string>("");
   const [startDate, setStartDate] = useState<string>("2025-01");
   const [endDate, setEndDate] = useState<string>("2025-01");
-  const [selectedAccountTypes, setSelectedAccountTypes] = useState<string[]>([]);
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [viewType, setViewType] = useState<"table" | "charts">("table");
@@ -90,10 +89,6 @@ export default function ReportsPage() {
       return false;
     }
     
-    // Account type filter
-    if (selectedAccountTypes.length > 0 && !selectedAccountTypes.includes(transaction.statement.account.type)) {
-      return false;
-    }
     
     // Account ID filter
     if (selectedAccountIds.length > 0 && !selectedAccountIds.includes(transaction.statement.account.id)) {
@@ -113,9 +108,9 @@ export default function ReportsPage() {
     totalExpenses: filteredTransactionsList.reduce((sum, t) => sum + Math.abs(parseFloat(t.amountCLP || '0')), 0),
     totalTransactions: filteredTransactionsList.length,
     uncategorizedCount: filteredTransactionsList.filter(t => !t.categoryL1).length,
-    totalByAccountType: selectedAccountTypes.reduce((acc, type) => {
-      acc[type] = filteredTransactionsList
-        .filter(t => t.statement.account.type === type)
+    totalByAccountType: accounts.reduce((acc, account) => {
+      acc[account.type] = filteredTransactionsList
+        .filter(t => t.statement.account.id === account.id)
         .reduce((sum, t) => sum + Math.abs(parseFloat(t.amountCLP || '0')), 0);
       return acc;
     }, {} as Record<string, number>)
@@ -144,10 +139,15 @@ export default function ReportsPage() {
     .map(([person, amount]) => ({ person, amount }))
     .sort((a, b) => b.amount - a.amount);
   
-  const accountTypeData = selectedAccountTypes.map(type => ({
-    type: accountTypeLabels[type] || type,
-    amount: stats.totalByAccountType[type] || 0
-  }));
+  const accountTypeData = selectedAccountIds.map(accountId => {
+    const account = accounts.find(a => a.id === accountId);
+    return {
+      type: account ? (account.accountName || `${accountTypeLabels[account.type]} - ${account.bank}`) : 'Cuenta desconocida',
+      amount: filteredTransactionsList
+        .filter(t => t.statement.account.id === accountId)
+        .reduce((sum, t) => sum + Math.abs(parseFloat(t.amountCLP || '0')), 0)
+    };
+  });
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('es-CL', {
@@ -158,13 +158,6 @@ export default function ReportsPage() {
   };
 
 
-  const handleAccountTypeToggle = (type: string, checked: boolean) => {
-    if (checked) {
-      setSelectedAccountTypes(prev => [...prev, type]);
-    } else {
-      setSelectedAccountTypes(prev => prev.filter(t => t !== type));
-    }
-  };
   
   const handleAccountToggle = (accountId: string, checked: boolean) => {
     if (checked) {
@@ -359,31 +352,9 @@ export default function ReportsPage() {
                   </div>
                 )}
 
-                {/* Account Type Filters */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-3">Tipos de Cuenta</label>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    {Object.entries(accountTypeLabels).map(([type, label]) => (
-                      <div key={type} className="flex items-center space-x-2">
-                        <input
-                          type="checkbox"
-                          id={`type-${type}`}
-                          checked={selectedAccountTypes.includes(type)}
-                          onChange={(e) => handleAccountTypeToggle(type, e.target.checked)}
-                          className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500"
-                          data-testid={`checkbox-type-${type}`}
-                        />
-                        <label htmlFor={`type-${type}`} className="text-sm font-medium text-gray-700 cursor-pointer">
-                          {label}
-                        </label>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                
                 {/* Account Selection */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-3">Cuentas Específicas</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-3">Seleccionar Cuentas</label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-48 overflow-y-auto border rounded-lg p-3">
                     {accounts.map((account) => (
                       <div key={account.id} className="flex items-center space-x-2">
@@ -479,11 +450,11 @@ export default function ReportsPage() {
               </Card>
             </div>
 
-            {/* Account Type Summary */}
-            {selectedAccountTypes.length > 0 && (
+            {/* Account Summary */}
+            {selectedAccountIds.length > 0 && (
               <Card data-testid="card-account-summary">
                 <CardHeader>
-                  <CardTitle>Resumen por Tipo de Cuenta</CardTitle>
+                  <CardTitle>Resumen por Cuenta Seleccionada</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
