@@ -113,16 +113,11 @@ export default function AccountModal({ open, onOpenChange, householdId }: Accoun
   const createAccountMutation = useMutation({
     mutationFn: async (data: AccountFormData) => {
       setIsLoading(true);
-      return await apiRequest("/api/accounts", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...data,
-          householdId,
-        }),
+      const response = await apiRequest("POST", "/api/accounts", {
+        ...data,
+        householdId,
       });
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/accounts"] });
