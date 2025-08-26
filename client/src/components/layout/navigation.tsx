@@ -16,7 +16,7 @@ import {
   Copy,
   Users,
   CreditCard,
-  Calculator
+  DollarSign
 } from "lucide-react";
 import HouseholdModal from "@/components/modals/household-modal";
 import JoinHouseholdModal from "@/components/modals/join-household-modal";
@@ -80,7 +80,7 @@ export default function Navigation({
     { path: "/categories", icon: Tags, label: "Categorías", testId: "link-categories" },
     { path: "/reports", icon: FileText, label: "Reportes", testId: "link-reports" },
     { path: "/members", icon: Users, label: "Miembros", testId: "link-members" },
-    { path: "/settlement", icon: Calculator, label: "Liquidación", testId: "link-settlement" },
+    { path: "/settlement", icon: DollarSign, label: "Liquidación", testId: "link-settlement" },
     { path: "/accounts", icon: CreditCard, label: "Cuentas", testId: "link-accounts" },
   ];
 

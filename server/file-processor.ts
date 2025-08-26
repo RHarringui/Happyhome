@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import pdf from 'pdf-parse';
+import * as pdf from 'pdf-parse';
 import { storage } from './storage';
 import { TransactionClassifier } from './ai/transaction-classifier';
 import type { InsertTransaction } from '@shared/schema';
@@ -221,7 +221,8 @@ export class FileProcessor {
       console.log(`Processing PDF: ${filePath}`);
       
       const dataBuffer = fs.readFileSync(filePath);
-      const pdfData = await pdf(dataBuffer);
+      const pdfParser = (pdf as any).default || pdf;
+      const pdfData = await pdfParser(dataBuffer);
       const text = pdfData.text;
       
       console.log('PDF text extracted, length:', text.length);
