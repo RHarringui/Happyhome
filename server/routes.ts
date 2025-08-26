@@ -133,10 +133,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/accounts', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const accountData = insertAccountSchema.parse({
+      const accountData = {
         ...req.body,
         userId,
-      });
+      };
       
       const account = await storage.createAccount(accountData);
       res.json(account);

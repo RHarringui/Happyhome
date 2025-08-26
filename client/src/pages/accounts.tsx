@@ -14,12 +14,14 @@ import {
   Building,
   Wallet
 } from "lucide-react";
+import AccountModal from "@/components/modals/account-modal";
 import type { HouseholdWithMembers, Account } from "@shared/schema";
 
 export default function Accounts() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [selectedHouseholdId, setSelectedHouseholdId] = useState<string>("");
+  const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
 
   const { 
     data: households, 
@@ -132,13 +134,9 @@ export default function Accounts() {
             </div>
             <div className="mt-4 flex md:mt-0 md:ml-4">
               <Button 
-                onClick={() => {
-                  toast({
-                    title: "Próximamente",
-                    description: "La función de agregar cuentas estará disponible pronto",
-                  });
-                }}
+                onClick={() => setIsAccountModalOpen(true)}
                 data-testid="button-add-account"
+                disabled={!selectedHouseholdId}
               >
                 <PlusCircle className="h-4 w-4 mr-2" />
                 Agregar Cuenta
@@ -249,13 +247,9 @@ export default function Accounts() {
                 Agrega tus tarjetas y cuentas bancarias para empezar a subir cartolas
               </p>
               <Button 
-                onClick={() => {
-                  toast({
-                    title: "Próximamente",
-                    description: "La función de agregar cuentas estará disponible pronto",
-                  });
-                }}
+                onClick={() => setIsAccountModalOpen(true)}
                 data-testid="button-add-first-account"
+                disabled={!selectedHouseholdId}
               >
                 <PlusCircle className="h-4 w-4 mr-2" />
                 Agregar Primera Cuenta
@@ -263,6 +257,13 @@ export default function Accounts() {
             </CardContent>
           </Card>
         )}
+
+        {/* Account Modal */}
+        <AccountModal
+          open={isAccountModalOpen}
+          onOpenChange={setIsAccountModalOpen}
+          householdId={selectedHouseholdId}
+        />
       </main>
     </div>
   );
