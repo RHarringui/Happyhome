@@ -133,13 +133,13 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
   
   if (isDevelopment) {
     console.log(`Development bypass activated for ${req.hostname}`);
-    // Create a mock user for development
+    // Use real user data for development
     req.user = {
       claims: {
-        sub: 'dev-user-123',
-        email: 'dev@example.com',
-        first_name: 'Usuario',
-        last_name: 'Desarrollo',
+        sub: '46897173',
+        email: 'agustincalderonj@gmail.com',
+        first_name: 'Agustin',
+        last_name: 'Calderon',
         exp: Math.floor(Date.now() / 1000) + 3600 // 1 hour from now
       },
       access_token: 'dev-token',
