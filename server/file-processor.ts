@@ -48,12 +48,25 @@ export class FileProcessor {
 
       // Process each transaction with AI classification
       for (const transaction of transactions) {
-        const classification = await this.classifier.classifyTransaction(
-          transaction.description,
-          transaction.amount,
-          transaction.date.toISOString(),
-          account.type
-        );
+        let classification;
+        try {
+          classification = await this.classifier.classifyTransaction(
+            transaction.description,
+            transaction.amount,
+            transaction.date.toISOString(),
+            account.type
+          );
+        } catch (aiError: any) {
+          console.warn('AI classification failed, using fallback:', aiError?.message || 'Unknown error');
+          // Fallback classification when AI fails
+          classification = {
+            merchantNormalized: transaction.description,
+            description: transaction.description,
+            categoryL1: 'compras_retail', // default category
+            categoryL2: 'sin_clasificar',
+            confidence: 0.5
+          };
+        }
 
         const transactionData: InsertTransaction = {
           statementId,
@@ -65,7 +78,7 @@ export class FileProcessor {
           categoryL1: classification.categoryL1 as any,
           categoryL2: classification.categoryL2,
           userId: account.userId,
-          aiConfidence: (classification.confidence || 0.8).toFixed(2),
+          aiConfidence: (classification.confidence || 0.5).toFixed(2),
           aiProcessed: true
         };
 

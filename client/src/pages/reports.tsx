@@ -3,11 +3,12 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import Navigation from "@/components/layout/navigation";
 import PeriodSelector, { type ReportFilters } from "@/components/reports/period-selector";
+import TransactionEditorModal from "@/components/modals/transaction-editor-modal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { TrendingUp, Download, Calendar, Users } from "lucide-react";
+import { TrendingUp, Download, Calendar, Users, Edit } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { HouseholdWithMembers, TransactionWithDetails, Account } from "@shared/schema";
 
@@ -28,9 +29,11 @@ const categoryL1Labels: Record<string, string> = {
 
 export default function ReportsPage() {
   const [selectedHouseholdId, setSelectedHouseholdId] = useState<string>("");
-  const [selectedPeriod, setSelectedPeriod] = useState<string>("2024-01");
+  const [selectedPeriod, setSelectedPeriod] = useState<string>("2025-01");
   const [viewType, setViewType] = useState<"category" | "person" | "month">("category");
   const [currentFilters, setCurrentFilters] = useState<ReportFilters | null>(null);
+  const [selectedTransaction, setSelectedTransaction] = useState<TransactionWithDetails | null>(null);
+  const [isTransactionEditorOpen, setIsTransactionEditorOpen] = useState(false);
   const { toast } = useToast();
 
   const { data: households = [] } = useQuery<HouseholdWithMembers[]>({
@@ -406,6 +409,9 @@ export default function ReportsPage() {
                         <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                           Monto
                         </th>
+                        <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Acciones
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
@@ -435,6 +441,19 @@ export default function ReportsPage() {
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 text-right font-medium">
                               {formatCurrency(parseFloat(transaction.amountCLP || '0'))}
                             </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                              <Button 
+                                size="sm" 
+                                variant="outline"
+                                onClick={() => {
+                                  setSelectedTransaction(transaction);
+                                  setIsTransactionEditorOpen(true);
+                                }}
+                                data-testid={`button-edit-transaction-${index}`}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            </td>
                           </tr>
                         ))}
                     </tbody>
@@ -445,6 +464,15 @@ export default function ReportsPage() {
           </div>
         )}
       </main>
+
+      <TransactionEditorModal 
+        transaction={selectedTransaction}
+        isOpen={isTransactionEditorOpen}
+        onClose={() => {
+          setIsTransactionEditorOpen(false);
+          setSelectedTransaction(null);
+        }}
+      />
     </div>
   );
 }

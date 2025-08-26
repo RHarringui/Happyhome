@@ -12,6 +12,7 @@ import Categories from "@/pages/categories";
 import Reports from "@/pages/reports";
 import Members from "@/pages/members";
 import Accounts from "@/pages/accounts";
+import FileManagement from "@/pages/file-management";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -28,6 +29,7 @@ function Router() {
           <Route path="/reports" component={Reports} />
           <Route path="/members" component={Members} />
           <Route path="/accounts" component={Accounts} />
+          <Route path="/files" component={FileManagement} />
         </>
       )}
       <Route component={NotFound} />

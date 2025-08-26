@@ -395,6 +395,68 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // File management routes
+  app.get('/api/statements', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const householdId = req.query.householdId as string;
+
+      if (householdId) {
+        // Get statements for all accounts in the household
+        const userAccounts = await storage.getUserAccounts(userId);
+        const statementsWithDetails = [];
+
+        for (const account of userAccounts) {
+          const accountStatements = await storage.getStatements(account.id);
+          for (const statement of accountStatements) {
+            const transactionCount = await storage.getTransactionCount(statement.id);
+            statementsWithDetails.push({
+              ...statement,
+              account,
+              transactionCount
+            });
+          }
+        }
+
+        res.json(statementsWithDetails);
+      } else {
+        res.json([]);
+      }
+    } catch (error) {
+      console.error("Error fetching statements:", error);
+      res.status(500).json({ message: "Failed to fetch statements" });
+    }
+  });
+
+  app.delete('/api/statements/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const statementId = req.params.id;
+
+      // Verify statement belongs to user's account
+      const statement = await storage.getStatement(statementId);
+      if (!statement) {
+        return res.status(404).json({ message: "Statement not found" });
+      }
+
+      const account = await storage.getAccount(statement.accountId);
+      if (!account || account.userId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Delete all transactions for this statement first
+      await storage.deleteTransactionsByStatement(statementId);
+      
+      // Then delete the statement
+      await storage.deleteStatement(statementId);
+      
+      res.json({ message: "Statement and transactions deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting statement:", error);
+      res.status(500).json({ message: "Failed to delete statement" });
+    }
+  });
+
   // Excel export route
   app.post('/api/reports/excel', isAuthenticated, async (req: any, res) => {
     try {

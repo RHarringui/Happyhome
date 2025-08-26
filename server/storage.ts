@@ -71,6 +71,9 @@ export interface IStorage {
 
   // Statement operations  
   getStatement(id: string): Promise<Statement | undefined>;
+  deleteStatement(id: string): Promise<void>;
+  deleteTransactionsByStatement(statementId: string): Promise<void>;
+  getTransactionCount(statementId: string): Promise<number>;
 
   // Merchant dictionary operations
   createMerchantRule(rule: InsertMerchantDictionary): Promise<MerchantDictionary>;
@@ -215,6 +218,23 @@ export class DatabaseStorage implements IStorage {
       .from(statements)
       .where(eq(statements.accountId, accountId))
       .orderBy(desc(statements.uploadedAt));
+  }
+
+  async deleteStatement(id: string): Promise<void> {
+    await db.delete(statements).where(eq(statements.id, id));
+  }
+
+  async deleteTransactionsByStatement(statementId: string): Promise<void> {
+    await db.delete(transactions).where(eq(transactions.statementId, statementId));
+  }
+
+  async getTransactionCount(statementId: string): Promise<number> {
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(transactions)
+      .where(eq(transactions.statementId, statementId));
+    
+    return result[0]?.count || 0;
   }
 
   // Transaction operations

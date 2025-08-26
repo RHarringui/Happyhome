@@ -68,6 +68,7 @@ export default function Navigation({
   const navigationItems = [
     { path: "/", icon: Home, label: "Dashboard", testId: "link-dashboard" },
     { path: "/upload", icon: Upload, label: "Subir Cartolas", testId: "link-upload" },
+    { path: "/files", icon: FileText, label: "Gestión de Archivos", testId: "link-files" },
     { path: "/categories", icon: Tags, label: "Categorías", testId: "link-categories" },
     { path: "/reports", icon: FileText, label: "Reportes", testId: "link-reports" },
     { path: "/members", icon: Users, label: "Miembros", testId: "link-members" },
@@ -147,18 +148,18 @@ export default function Navigation({
               {/* User info */}
               <div className="flex items-center space-x-3">
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src={(user && typeof user === 'object' && 'profileImageUrl' in user && user.profileImageUrl) || ""} alt="Profile" />
+                  <AvatarImage src={(user && typeof user === 'object' && 'profileImageUrl' in user && typeof user.profileImageUrl === 'string' && user.profileImageUrl) || ""} alt="Profile" />
                   <AvatarFallback className="bg-primary-500 text-white text-sm">
                     {getInitials(
-                      (user && typeof user === 'object' && 'firstName' in user && user.firstName) || undefined,
-                      (user && typeof user === 'object' && 'lastName' in user && user.lastName) || undefined,
-                      (user && typeof user === 'object' && 'email' in user && user.email) || undefined
+                      (user && typeof user === 'object' && 'firstName' in user && typeof user.firstName === 'string' && user.firstName) || undefined,
+                      (user && typeof user === 'object' && 'lastName' in user && typeof user.lastName === 'string' && user.lastName) || undefined,
+                      (user && typeof user === 'object' && 'email' in user && typeof user.email === 'string' && user.email) || undefined
                     )}
                   </AvatarFallback>
                 </Avatar>
                 <div className="hidden md:block">
                   <p className="text-sm text-gray-700" data-testid="text-user-name">
-                    {getUserName()}
+                    {getUserName() as string}
                   </p>
                 </div>
                 <Button 
