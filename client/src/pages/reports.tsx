@@ -36,8 +36,8 @@ const accountTypeLabels: Record<string, string> = {
 
 export default function ReportsPage() {
   const [selectedHouseholdId, setSelectedHouseholdId] = useState<string>("");
-  const [startDate, setStartDate] = useState<string>("2025-01");
-  const [endDate, setEndDate] = useState<string>("2025-01");
+  const [startDate, setStartDate] = useState<string>("2024-01");
+  const [endDate, setEndDate] = useState<string>("2025-12");
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [viewType, setViewType] = useState<"table" | "charts">("table");
@@ -90,12 +90,12 @@ export default function ReportsPage() {
     }
     
     
-    // Account ID filter
+    // Account ID filter - if no accounts selected, show all
     if (selectedAccountIds.length > 0 && !selectedAccountIds.includes(transaction.statement.account.id)) {
       return false;
     }
     
-    // User filter
+    // User filter - if no users selected, show all
     if (selectedUserIds.length > 0 && !selectedUserIds.includes(transaction.userId)) {
       return false;
     }
