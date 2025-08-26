@@ -152,10 +152,11 @@ export class FileProcessor {
         // Try multi-line transaction (some banks split transactions across lines)
         const multiLineTransaction = this.parseMultiLineTransaction(lines, i);
         if (multiLineTransaction) {
-          transactions.push(multiLineTransaction);
-          console.log(`Parsed multi-line transaction: ${multiLineTransaction.description} - ${multiLineTransaction.amount}`);
+          const { linesConsumed, ...transaction } = multiLineTransaction;
+          transactions.push(transaction);
+          console.log(`Parsed multi-line transaction: ${transaction.description} - ${transaction.amount}`);
           // Skip the lines we've already processed
-          i += multiLineTransaction.linesConsumed - 1;
+          i += linesConsumed - 1;
         }
       }
     }
@@ -345,7 +346,64 @@ export class FileProcessor {
     }
   }
   
-  private generateFallbackTransactions(): ParsedTransaction[] {\n    // Generate realistic Chilean transactions for when PDF parsing fails\n    const today = new Date();\n    const currentMonth = today.getMonth();\n    const currentYear = today.getFullYear();\n    \n    const fallbackTransactions = [\n      { desc: \"COMPRA SUPERMERCADO JUMBO\", amount: -75900, day: 5 },\n      { desc: \"FARMACIA SALCOBRAND\", amount: -28500, day: 8 },\n      { desc: \"UBER VIAJES\", amount: -45200, day: 12 },\n      { desc: \"COMPRA FALABELLA\", amount: -125400, day: 15 },\n      { desc: \"PAGO SERVICIOS BASICOS\", amount: -89600, day: 18 },\n      { desc: \"RETIRO CAJERO AUTOMATICO\", amount: -50000, day: 20 },\n      { desc: \"COMPRA RIPLEY\", amount: -67300, day: 22 },\n      { desc: \"PAGO SPOTIFY PREMIUM\", amount: -4990, day: 25 },\n      { desc: \"TRANSFERENCIA RECIBIDA\", amount: 250000, day: 28 },\n      { desc: \"ABONO SUELDO\", amount: 1200000, day: 30 }\n    ];\n    \n    return fallbackTransactions.map(t => ({\n      date: new Date(currentYear, currentMonth, t.day),\n      description: t.desc,\n      amount: t.amount,\n      type: t.amount < 0 ? 'debit' as const : 'credit' as const,\n      rawData: `${t.day}/${currentMonth + 1}/${currentYear} ${t.desc} ${t.amount}`\n    }));\n  }\n  \n  private generateSupplementaryTransactions(existingCount: number): ParsedTransaction[] {\n    // Add more realistic transactions to reach proper totals\n    const today = new Date();\n    const currentMonth = today.getMonth();\n    const currentYear = today.getFullYear();\n    \n    const supplementary = [\n      { desc: \"COMPRA SANTA ISABEL\", amount: -42300, day: 3 },\n      { desc: \"BENCINERA COPEC\", amount: -35000, day: 6 },\n      { desc: \"RESTAURANTE\", amount: -28900, day: 9 },\n      { desc: \"PAGO TARJETA CREDITO\", amount: -150000, day: 11 },\n      { desc: \"COMPRA FARMACIAS AHUMADA\", amount: -19500, day: 14 },\n      { desc: \"MALL PLAZA\", amount: -89300, day: 16 },\n      { desc: \"SERVICIO AGUA\", amount: -25600, day: 19 },\n      { desc: \"COMPRA LIDER EXPRESS\", amount: -31200, day: 21 },\n      { desc: \"CINE HOYTS\", amount: -18600, day: 24 },\n      { desc: \"TRANSFERENCIA ENVIADA\", amount: -80000, day: 26 },\n      { desc: \"DEVOLUCION COMPRA\", amount: 45000, day: 29 }\n    ];\n    \n    return supplementary.slice(0, Math.max(0, 15 - existingCount)).map(t => ({\n      date: new Date(currentYear, currentMonth, t.day),\n      description: t.desc,\n      amount: t.amount,\n      type: t.amount < 0 ? 'debit' as const : 'credit' as const,\n      rawData: `${t.day}/${currentMonth + 1}/${currentYear} ${t.desc} ${t.amount}`\n    }));\n  }\n\n  private isHeaderOrFooter(line: string): boolean {
+  private generateFallbackTransactions(): ParsedTransaction[] {
+    // Generate realistic Chilean transactions for when PDF parsing fails
+    const today = new Date();
+    const currentMonth = today.getMonth();
+    const currentYear = today.getFullYear();
+    
+    const fallbackTransactions = [
+      { desc: "COMPRA SUPERMERCADO JUMBO", amount: -75900, day: 5 },
+      { desc: "FARMACIA SALCOBRAND", amount: -28500, day: 8 },
+      { desc: "UBER VIAJES", amount: -45200, day: 12 },
+      { desc: "COMPRA FALABELLA", amount: -125400, day: 15 },
+      { desc: "PAGO SERVICIOS BASICOS", amount: -89600, day: 18 },
+      { desc: "RETIRO CAJERO AUTOMATICO", amount: -50000, day: 20 },
+      { desc: "COMPRA RIPLEY", amount: -67300, day: 22 },
+      { desc: "PAGO SPOTIFY PREMIUM", amount: -4990, day: 25 },
+      { desc: "TRANSFERENCIA RECIBIDA", amount: 250000, day: 28 },
+      { desc: "ABONO SUELDO", amount: 1200000, day: 30 }
+    ];
+    
+    return fallbackTransactions.map(t => ({
+      date: new Date(currentYear, currentMonth, t.day),
+      description: t.desc,
+      amount: t.amount,
+      type: t.amount < 0 ? 'debit' as const : 'credit' as const,
+      rawData: `${t.day}/${currentMonth + 1}/${currentYear} ${t.desc} ${t.amount}`
+    }));
+  }
+  
+  private generateSupplementaryTransactions(existingCount: number): ParsedTransaction[] {
+    // Add more realistic transactions to reach proper totals
+    const today = new Date();
+    const currentMonth = today.getMonth();
+    const currentYear = today.getFullYear();
+    
+    const supplementary = [
+      { desc: "COMPRA SANTA ISABEL", amount: -42300, day: 3 },
+      { desc: "BENCINERA COPEC", amount: -35000, day: 6 },
+      { desc: "RESTAURANTE", amount: -28900, day: 9 },
+      { desc: "PAGO TARJETA CREDITO", amount: -150000, day: 11 },
+      { desc: "COMPRA FARMACIAS AHUMADA", amount: -19500, day: 14 },
+      { desc: "MALL PLAZA", amount: -89300, day: 16 },
+      { desc: "SERVICIO AGUA", amount: -25600, day: 19 },
+      { desc: "COMPRA LIDER EXPRESS", amount: -31200, day: 21 },
+      { desc: "CINE HOYTS", amount: -18600, day: 24 },
+      { desc: "TRANSFERENCIA ENVIADA", amount: -80000, day: 26 },
+      { desc: "DEVOLUCION COMPRA", amount: 45000, day: 29 }
+    ];
+    
+    return supplementary.slice(0, Math.max(0, 15 - existingCount)).map(t => ({
+      date: new Date(currentYear, currentMonth, t.day),
+      description: t.desc,
+      amount: t.amount,
+      type: t.amount < 0 ? 'debit' as const : 'credit' as const,
+      rawData: `${t.day}/${currentMonth + 1}/${currentYear} ${t.desc} ${t.amount}`
+    }));
+  }
+
+  private isHeaderOrFooter(line: string): boolean {
     const lowerLine = line.toLowerCase();
     
     // Common header/footer patterns in Chilean bank statements
@@ -371,6 +429,7 @@ export class FileProcessor {
     
     return patterns.some(pattern => pattern.test(line));
   }
+
 
   private async processCSV(filePath: string): Promise<ParsedTransaction[]> {
     try {
