@@ -90,18 +90,18 @@ export default function Navigation({
               {/* Desktop navigation */}
               <div className="hidden md:ml-10 md:flex md:space-x-8">
                 {navigationItems.map((item) => (
-                  <Link key={item.path} href={item.path}>
-                    <a 
-                      className={`inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors ${
-                        location === item.path
-                          ? "border-primary-500 text-primary-600"
-                          : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-                      }`}
-                      data-testid={item.testId}
-                    >
-                      <item.icon className="h-4 w-4 mr-2" />
-                      {item.label}
-                    </a>
+                  <Link 
+                    key={item.path} 
+                    href={item.path}
+                    className={`inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors ${
+                      location === item.path
+                        ? "border-primary-500 text-primary-600"
+                        : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                    }`}
+                    data-testid={item.testId}
+                  >
+                    <item.icon className="h-4 w-4 mr-2" />
+                    {item.label}
                   </Link>
                 ))}
               </div>
@@ -148,12 +148,16 @@ export default function Navigation({
               {/* User info */}
               <div className="flex items-center space-x-3">
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src={(user && typeof user === 'object' && 'profileImageUrl' in user && typeof user.profileImageUrl === 'string' && user.profileImageUrl) || ""} alt="Profile" />
+                  <AvatarImage src={
+                    (user && typeof user === 'object' && 'profileImageUrl' in user && typeof user.profileImageUrl === 'string') 
+                      ? user.profileImageUrl 
+                      : ""
+                  } alt="Profile" />
                   <AvatarFallback className="bg-primary-500 text-white text-sm">
                     {getInitials(
-                      (user && typeof user === 'object' && 'firstName' in user && typeof user.firstName === 'string' && user.firstName) || undefined,
-                      (user && typeof user === 'object' && 'lastName' in user && typeof user.lastName === 'string' && user.lastName) || undefined,
-                      (user && typeof user === 'object' && 'email' in user && typeof user.email === 'string' && user.email) || undefined
+                      (user && typeof user === 'object' && 'firstName' in user && typeof user.firstName === 'string') ? user.firstName : undefined,
+                      (user && typeof user === 'object' && 'lastName' in user && typeof user.lastName === 'string') ? user.lastName : undefined,
+                      (user && typeof user === 'object' && 'email' in user && typeof user.email === 'string') ? user.email : undefined
                     )}
                   </AvatarFallback>
                 </Avatar>
@@ -189,21 +193,21 @@ export default function Navigation({
           <div className="md:hidden bg-white border-t border-gray-200" data-testid="mobile-menu">
             <div className="px-2 pt-2 pb-3 space-y-1">
               {navigationItems.map((item) => (
-                <Link key={item.path} href={item.path}>
-                  <a 
-                    className={`block px-3 py-2 rounded-md text-base font-medium transition-colors ${
-                      location === item.path
-                        ? "bg-primary-50 text-primary-700"
-                        : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
-                    }`}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    data-testid={`${item.testId}-mobile`}
-                  >
-                    <div className="flex items-center">
-                      <item.icon className="h-5 w-5 mr-3" />
-                      {item.label}
-                    </div>
-                  </a>
+                <Link 
+                  key={item.path} 
+                  href={item.path}
+                  className={`block px-3 py-2 rounded-md text-base font-medium transition-colors ${
+                    location === item.path
+                      ? "bg-primary-50 text-primary-700"
+                      : "text-gray-500 hover:text-gray-700 hover:bg-gray-50"
+                  }`}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  data-testid={`${item.testId}-mobile`}
+                >
+                  <div className="flex items-center">
+                    <item.icon className="h-5 w-5 mr-3" />
+                    {item.label}
+                  </div>
                 </Link>
               ))}
             </div>
