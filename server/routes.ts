@@ -470,40 +470,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Test manual processing
   app.post('/api/statements/test-process', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub;
       const fs = await import('fs');
       
-      // Manual mapping of files to statements based on upload times
-      const mappings = [
-        { statementId: '4b330b62-7a08-4bf5-8de0-e617dc08b588', fileName: '5725f46c1ad08f48dbf1b239847a6ed1' },
-        { statementId: 'c763b36d-9b2b-4bd7-ad3b-6f5c31108c44', fileName: '58462aed022dc7516bf5d0e5366c68b3' },
-        { statementId: 'b440f3a5-e664-4c62-9c07-1116efb51ea0', fileName: '3f4c81447598724f0e37bfeb6389efd1' },
-      ];
+      // Get all statements for this user
+      const userAccounts = await storage.getUserAccounts(userId);
+      const allStatements = [];
+      for (const account of userAccounts) {
+        const accountStatements = await storage.getStatements(account.id);
+        allStatements.push(...accountStatements);
+      }
+      
+      if (allStatements.length === 0) {
+        return res.json({ message: 'No statements found to process', results: [] });
+      }
       
       const results = [];
+      const { fileProcessor } = await import('./file-processor');
       
-      for (const mapping of mappings) {
+      for (const statement of allStatements) {
         try {
-          const uploadPath = `uploads/${mapping.fileName}`;
-          if (fs.existsSync(uploadPath)) {
-            const statement = await storage.getStatement(mapping.statementId);
-            if (statement) {
-              console.log(`Processing statement ${mapping.statementId} from file ${uploadPath}`);
-              const { fileProcessor } = await import('./file-processor');
-              await fileProcessor.processStatement(uploadPath, statement.accountId, mapping.statementId);
-              results.push({ statementId: mapping.statementId, status: 'success' });
-            } else {
-              results.push({ statementId: mapping.statementId, status: 'statement not found' });
-            }
+          // Check if file exists at the recorded path
+          let filePath = statement.filePath;
+          
+          if (filePath && fs.existsSync(filePath)) {
+            console.log(`Processing statement ${statement.id} from ${filePath}`);
+            await fileProcessor.processStatement(filePath, statement.accountId, statement.id);
+            results.push({ 
+              statementId: statement.id, 
+              fileName: statement.fileName,
+              status: 'success' 
+            });
           } else {
-            results.push({ statementId: mapping.statementId, status: 'file not found' });
+            // Try to find file in uploads directory by various naming patterns
+            const uploadFiles = fs.readdirSync('uploads/');
+            let foundFile = null;
+            
+            // Try different patterns
+            for (const file of uploadFiles) {
+              if (file.includes(statement.id) || 
+                  file === statement.fileName ||
+                  (statement.fileName && file.includes(statement.fileName.replace('.pdf', '')))) {
+                foundFile = `uploads/${file}`;
+                break;
+              }
+            }
+            
+            if (foundFile && fs.existsSync(foundFile)) {
+              console.log(`Processing statement ${statement.id} from fallback file ${foundFile}`);
+              await fileProcessor.processStatement(foundFile, statement.accountId, statement.id);
+              results.push({ 
+                statementId: statement.id, 
+                fileName: statement.fileName,
+                status: 'success (fallback path)' 
+              });
+            } else {
+              results.push({ 
+                statementId: statement.id, 
+                fileName: statement.fileName,
+                status: 'file not found',
+                searchedPath: filePath || 'not specified'
+              });
+            }
           }
         } catch (error: any) {
-          console.error(`Error processing ${mapping.statementId}:`, error);
-          results.push({ statementId: mapping.statementId, status: 'error', error: error.message });
+          console.error(`Error processing ${statement.id}:`, error);
+          results.push({ 
+            statementId: statement.id, 
+            fileName: statement.fileName,
+            status: 'error', 
+            error: error.message 
+          });
         }
       }
       
-      res.json({ message: 'Test processing completed', results });
+      res.json({ 
+        message: `Processing completed for ${allStatements.length} statements`, 
+        results,
+        totalStatements: allStatements.length,
+        successCount: results.filter(r => r.status.includes('success')).length
+      });
     } catch (error) {
       console.error("Error in test processing:", error);
       res.status(500).json({ message: "Failed test processing" });
